@@ -54,6 +54,12 @@ class TopicDetailScreen extends ConsumerWidget {
 
     final isBookmarked = ref.watch(bookmarkedTopicsProvider).contains(topic.id);
     final isCompleted = ref.watch(completedTopicsProvider).contains(topic.id);
+    final doneSteps =
+        ref.watch(completedStepsProvider)[topic.id] ?? const <int>{};
+    final totalSteps = topic.steps.length;
+    final doneStepCount = isCompleted ? totalSteps : doneSteps.length;
+    final lessonRatio = totalSteps == 0 ? 0.0 : doneStepCount / totalSteps;
+    final lessonPercent = (lessonRatio * 100).round();
     final related = LearningSeedData.topics
         .where((t) => t.category == topic.category && t.id != topic.id)
         .toList();
@@ -281,47 +287,136 @@ class TopicDetailScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: AppSpacing.lg),
 
-                      // Step-by-step Guide
-                      Text('Step-by-Step Guide', style: textTheme.titleLarge),
+                      // Interactive Step-by-Step Guide with progress indicator
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Step-by-Step Guide',
+                              style: textTheme.titleLarge,
+                            ),
+                          ),
+                          Text(
+                            '$doneStepCount/$totalSteps steps • $lessonPercent%',
+                            style: textTheme.labelMedium?.copyWith(
+                              color: isCompleted
+                                  ? eco.success
+                                  : colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      ClipRRect(
+                        borderRadius: AppSpacing.borderRadiusPill,
+                        child: LinearProgressIndicator(
+                          value: lessonRatio,
+                          minHeight: 7,
+                          color: isCompleted
+                              ? eco.success
+                              : colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Tap each step as you finish it to save your progress.',
+                        style: textTheme.bodySmall,
+                      ),
                       const SizedBox(height: AppSpacing.sm),
                       for (var i = 0; i < topic.steps.length; i++) ...[
-                        Card(
-                          child: Padding(
-                            padding: AppSpacing.cardInsets,
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                CircleAvatar(
-                                  radius: 16,
-                                  backgroundColor: colorScheme.primary,
-                                  child: Text(
-                                    '${i + 1}',
-                                    style: textTheme.labelMedium?.copyWith(
-                                      color: colorScheme.onPrimary,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: AppSpacing.md),
-                                Expanded(
-                                  child: Column(
+                        Builder(
+                          builder: (context) {
+                            final checked =
+                                isCompleted || doneSteps.contains(i);
+                            return Card(
+                              color: checked
+                                  ? eco.sageSurface.withValues(alpha: 0.65)
+                                  : null,
+                              child: InkWell(
+                                onTap: () {
+                                  final justCompleted = ref
+                                      .read(completedStepsProvider.notifier)
+                                      .toggleStep(
+                                        topicId: topic.id,
+                                        stepIndex: i,
+                                        totalSteps: totalSteps,
+                                      );
+                                  if (justCompleted) {
+                                    ScaffoldMessenger.of(context)
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'All steps done! Marked "${topic.title}" complete.',
+                                          ),
+                                        ),
+                                      );
+                                  }
+                                },
+                                child: Padding(
+                                  padding: AppSpacing.cardInsets,
+                                  child: Row(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        topic.steps[i].title,
-                                        style: textTheme.titleMedium,
+                                      AnimatedContainer(
+                                        duration: const Duration(
+                                          milliseconds: 200,
+                                        ),
+                                        width: 30,
+                                        height: 30,
+                                        decoration: BoxDecoration(
+                                          color: checked
+                                              ? eco.success
+                                              : colorScheme.primary,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: checked
+                                            ? const Icon(
+                                                Icons.check_rounded,
+                                                size: 18,
+                                                color: AppColors.white,
+                                              )
+                                            : Text(
+                                                '${i + 1}',
+                                                style: textTheme.labelMedium
+                                                    ?.copyWith(
+                                                      color:
+                                                          colorScheme.onPrimary,
+                                                    ),
+                                              ),
                                       ),
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        topic.steps[i].detail,
-                                        style: textTheme.bodyMedium,
+                                      const SizedBox(width: AppSpacing.md),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              topic.steps[i].title,
+                                              style: textTheme.titleMedium
+                                                  ?.copyWith(
+                                                    decoration: checked
+                                                        ? TextDecoration
+                                                              .lineThrough
+                                                        : null,
+                                                  ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              topic.steps[i].detail,
+                                              style: textTheme.bodyMedium,
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ],
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
+                              ),
+                            );
+                          },
                         ),
                         if (i != topic.steps.length - 1)
                           const SizedBox(height: AppSpacing.sm),
@@ -421,8 +516,8 @@ class TopicDetailScreen extends ConsumerWidget {
                 ? OutlinedButton.icon(
                     onPressed: () {
                       ref
-                          .read(completedTopicsProvider.notifier)
-                          .toggle(topic.id);
+                          .read(completedStepsProvider.notifier)
+                          .clearTopic(topic.id);
                     },
                     icon: Icon(Icons.check_circle_rounded, color: eco.success),
                     label: const Text('Completed'),
@@ -430,8 +525,8 @@ class TopicDetailScreen extends ConsumerWidget {
                 : FilledButton.icon(
                     onPressed: () {
                       ref
-                          .read(completedTopicsProvider.notifier)
-                          .toggle(topic.id);
+                          .read(completedStepsProvider.notifier)
+                          .markAll(topic.id, totalSteps);
                       ScaffoldMessenger.of(context)
                         ..hideCurrentSnackBar()
                         ..showSnackBar(

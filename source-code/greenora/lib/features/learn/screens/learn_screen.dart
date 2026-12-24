@@ -65,9 +65,9 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
     final eco = context.ecoColors;
     final bookmarkedIds = ref.watch(bookmarkedTopicsProvider);
     final completedIds = ref.watch(completedTopicsProvider);
+    final stepMap = ref.watch(completedStepsProvider);
+    final summary = ref.watch(learningProgressProvider);
     final visibleTopics = _filteredTopics(bookmarkedIds);
-    final totalTopics = LearningSeedData.topics.length;
-    final progress = totalTopics == 0 ? 0.0 : completedIds.length / totalTopics;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Learn')),
@@ -132,41 +132,64 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                   ),
                   const SizedBox(height: AppSpacing.md),
 
-                  // Learning progress card
+                  // Learning progress card with completion percentage ring
                   Card(
                     color: eco.sageSurface,
                     child: Padding(
                       padding: AppSpacing.cardInsets,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
                         children: [
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.menu_book_rounded,
-                                color: colorScheme.primary,
-                              ),
-                              const SizedBox(width: AppSpacing.xs),
-                              Expanded(
-                                child: Text(
+                          SizedBox(
+                            width: 62,
+                            height: 62,
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                CircularProgressIndicator(
+                                  value: summary.ratio,
+                                  strokeWidth: 6,
+                                  backgroundColor: colorScheme.surface
+                                      .withValues(alpha: 0.7),
+                                  color: summary.completedTopics ==
+                                              summary.totalTopics &&
+                                          summary.totalTopics > 0
+                                      ? eco.success
+                                      : colorScheme.primary,
+                                ),
+                                Center(
+                                  child: Text(
+                                    '${summary.percentage}%',
+                                    style: textTheme.labelLarge?.copyWith(
+                                      color: colorScheme.primary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
                                   'Your Learning Progress',
                                   style: textTheme.titleMedium,
                                 ),
-                              ),
-                              Text(
-                                '${completedIds.length}/$totalTopics done',
-                                style: textTheme.labelMedium?.copyWith(
-                                  color: colorScheme.primary,
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${summary.completedTopics}/${summary.totalTopics} done • ${summary.completedSteps} steps checked',
+                                  style: textTheme.bodySmall,
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          ClipRRect(
-                            borderRadius: AppSpacing.borderRadiusPill,
-                            child: LinearProgressIndicator(
-                              value: progress,
-                              minHeight: 8,
+                                const SizedBox(height: AppSpacing.xs),
+                                ClipRRect(
+                                  borderRadius: AppSpacing.borderRadiusPill,
+                                  child: LinearProgressIndicator(
+                                    value: summary.ratio,
+                                    minHeight: 7,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -204,6 +227,10 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                             meta: meta,
                             topicCount: LearningSeedData.countForCategory(
                               meta.category,
+                            ),
+                            completedCount: summary.completedInCategory(
+                              meta.category,
+                              completedIds,
                             ),
                             isSelected: _selectedCategory == meta.category,
                             onTap: () => setState(() {
@@ -291,6 +318,8 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                               topic: topic,
                               isBookmarked: bookmarkedIds.contains(topic.id),
                               isCompleted: completedIds.contains(topic.id),
+                              completedStepCount:
+                                  stepMap[topic.id]?.length ?? 0,
                               onBookmarkToggle: () => ref
                                   .read(bookmarkedTopicsProvider.notifier)
                                   .toggle(topic.id),
@@ -310,6 +339,8 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                           visibleTopics[i].id,
                         ),
                         isCompleted: completedIds.contains(visibleTopics[i].id),
+                        completedStepCount:
+                            stepMap[visibleTopics[i].id]?.length ?? 0,
                         onBookmarkToggle: () => ref
                             .read(bookmarkedTopicsProvider.notifier)
                             .toggle(visibleTopics[i].id),

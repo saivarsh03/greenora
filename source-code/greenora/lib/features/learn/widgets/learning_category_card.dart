@@ -5,18 +5,20 @@ import '../../../core/widgets/eco_image.dart';
 import '../../../data/models/learning_topic.dart';
 
 /// Rounded category tile with photograph, icon badge, description, guide count,
-/// and active-selection ring used to filter the Learning Hub.
+/// category completion progress bar, and active-selection ring.
 class LearningCategoryCard extends StatelessWidget {
   const LearningCategoryCard({
     required this.meta,
     required this.topicCount,
     required this.isSelected,
     required this.onTap,
+    this.completedCount = 0,
     super.key,
   });
 
   final LearningCategoryMeta meta;
   final int topicCount;
+  final int completedCount;
   final bool isSelected;
   final VoidCallback onTap;
 
@@ -26,6 +28,7 @@ class LearningCategoryCard extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final eco = context.ecoColors;
     final category = meta.category;
+    final ratio = topicCount == 0 ? 0.0 : completedCount / topicCount;
 
     return Material(
       color: isSelected
@@ -92,11 +95,15 @@ class LearningCategoryCard extends StatelessWidget {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.primaryDark.withValues(alpha: 0.8),
+                        color: completedCount >= topicCount && topicCount > 0
+                            ? eco.success
+                            : AppColors.primaryDark.withValues(alpha: 0.8),
                         borderRadius: AppSpacing.borderRadiusPill,
                       ),
                       child: Text(
-                        '$topicCount ${topicCount == 1 ? 'guide' : 'guides'}',
+                        completedCount > 0
+                            ? '$completedCount/$topicCount done'
+                            : '$topicCount ${topicCount == 1 ? 'guide' : 'guides'}',
                         style: textTheme.labelSmall?.copyWith(
                           color: AppColors.white,
                           fontSize: 10,
@@ -128,6 +135,14 @@ class LearningCategoryCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  ClipRRect(
+                    borderRadius: AppSpacing.borderRadiusPill,
+                    child: LinearProgressIndicator(
+                      value: ratio,
+                      minHeight: 4,
+                    ),
                   ),
                 ],
               ),

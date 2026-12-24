@@ -5,7 +5,7 @@ import '../../../core/widgets/eco_image.dart';
 import '../../../data/models/learning_topic.dart';
 
 /// Editorial learning card displaying a guide photo, category badge, difficulty,
-/// duration, completion indicator, bookmark toggle, and tap-to-open details.
+/// duration, live step-progress bar, completion indicator, and bookmark toggle.
 class LearningTopicCard extends StatelessWidget {
   const LearningTopicCard({
     required this.topic,
@@ -13,12 +13,14 @@ class LearningTopicCard extends StatelessWidget {
     required this.isCompleted,
     required this.onBookmarkToggle,
     required this.onTap,
+    this.completedStepCount = 0,
     super.key,
   });
 
   final LearningTopic topic;
   final bool isBookmarked;
   final bool isCompleted;
+  final int completedStepCount;
   final VoidCallback onBookmarkToggle;
   final VoidCallback onTap;
 
@@ -27,6 +29,10 @@ class LearningTopicCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
     final eco = context.ecoColors;
+    final totalSteps = topic.steps.length;
+    final effectiveDoneSteps = isCompleted ? totalSteps : completedStepCount;
+    final stepRatio = totalSteps == 0 ? 0.0 : effectiveDoneSteps / totalSteps;
+    final inProgress = !isCompleted && completedStepCount > 0;
 
     return Card(
       child: InkWell(
@@ -118,7 +124,7 @@ class LearningTopicCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (isCompleted)
+                  if (isCompleted || inProgress)
                     Positioned(
                       bottom: AppSpacing.xs,
                       left: AppSpacing.sm,
@@ -128,20 +134,26 @@ class LearningTopicCard extends StatelessWidget {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: eco.success,
+                          color: isCompleted
+                              ? eco.success
+                              : AppColors.primaryDark.withValues(alpha: 0.85),
                           borderRadius: AppSpacing.borderRadiusPill,
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
-                              Icons.check_rounded,
+                            Icon(
+                              isCompleted
+                                  ? Icons.check_rounded
+                                  : Icons.timelapse_rounded,
                               size: 13,
                               color: AppColors.white,
                             ),
                             const SizedBox(width: 3),
                             Text(
-                              'Completed',
+                              isCompleted
+                                  ? 'Completed'
+                                  : '$completedStepCount/$totalSteps steps',
                               style: textTheme.labelSmall?.copyWith(
                                 color: AppColors.white,
                               ),
@@ -207,6 +219,17 @@ class LearningTopicCard extends StatelessWidget {
                       ),
                     ],
                   ),
+                  if (isCompleted || inProgress) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    ClipRRect(
+                      borderRadius: AppSpacing.borderRadiusPill,
+                      child: LinearProgressIndicator(
+                        value: stepRatio,
+                        minHeight: 5,
+                        color: isCompleted ? eco.success : colorScheme.primary,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
