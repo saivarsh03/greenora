@@ -11,7 +11,13 @@ final class AppAssets {
   static const String animationsDir = 'assets/animations';
   static const String dataDir = 'assets/data';
 
-  // Brand & placeholder helpers (populate files before referencing in UI)
+  // Brand & placeholder helpers
   static const String appLogo = '$iconsDir/greenora_logo.svg';
   static const String defaultAvatar = '$imagesDir/avatar_default.png';
+
+  // Home & gardening showcase images
+  static const String heroGarden = '$imagesDir/hero_garden.jpg';
+  static const String gardenRooftop = '$imagesDir/garden_rooftop.jpg';
+  static const String gardenBotanical = '$imagesDir/garden_botanical.jpg';
+  static const String gardenCommunity = '$imagesDir/garden_community.jpg';
 }

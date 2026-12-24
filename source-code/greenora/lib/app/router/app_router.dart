@@ -10,26 +10,26 @@ import '../../features/learn/screens/learn_screen.dart';
 import '../../features/profile/screens/profile_screen.dart';
 import 'route_names.dart';
 
-final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
-final _homeBranchKey = GlobalKey<NavigatorState>(debugLabel: 'homeBranch');
-final _exploreBranchKey = GlobalKey<NavigatorState>(
-  debugLabel: 'exploreBranch',
-);
-final _communityBranchKey = GlobalKey<NavigatorState>(
-  debugLabel: 'communityBranch',
-);
-final _learnBranchKey = GlobalKey<NavigatorState>(debugLabel: 'learnBranch');
-final _profileBranchKey = GlobalKey<NavigatorState>(
-  debugLabel: 'profileBranch',
-);
-
 /// Provides the application's declarative [GoRouter] instance.
 ///
 /// Uses [StatefulShellRoute.indexedStack] to preserve each tab's navigation
 /// stack, scroll position, and local widget state across tab switches.
 final appRouterProvider = Provider<GoRouter>((ref) {
+  final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+  final homeBranchKey = GlobalKey<NavigatorState>(debugLabel: 'homeBranch');
+  final exploreBranchKey = GlobalKey<NavigatorState>(
+    debugLabel: 'exploreBranch',
+  );
+  final communityBranchKey = GlobalKey<NavigatorState>(
+    debugLabel: 'communityBranch',
+  );
+  final learnBranchKey = GlobalKey<NavigatorState>(debugLabel: 'learnBranch');
+  final profileBranchKey = GlobalKey<NavigatorState>(
+    debugLabel: 'profileBranch',
+  );
+
   return GoRouter(
-    navigatorKey: _rootNavigatorKey,
+    navigatorKey: rootNavigatorKey,
     initialLocation: RoutePaths.home,
     routes: [
       StatefulShellRoute.indexedStack(
@@ -38,7 +38,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         },
         branches: [
           StatefulShellBranch(
-            navigatorKey: _homeBranchKey,
+            navigatorKey: homeBranchKey,
             routes: [
               GoRoute(
                 path: RoutePaths.home,
@@ -48,7 +48,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
-            navigatorKey: _exploreBranchKey,
+            navigatorKey: exploreBranchKey,
             routes: [
               GoRoute(
                 path: RoutePaths.explore,
@@ -58,7 +58,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
-            navigatorKey: _communityBranchKey,
+            navigatorKey: communityBranchKey,
             routes: [
               GoRoute(
                 path: RoutePaths.community,
@@ -68,7 +68,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
-            navigatorKey: _learnBranchKey,
+            navigatorKey: learnBranchKey,
             routes: [
               GoRoute(
                 path: RoutePaths.learn,
@@ -78,7 +78,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
-            navigatorKey: _profileBranchKey,
+            navigatorKey: profileBranchKey,
             routes: [
               GoRoute(
                 path: RoutePaths.profile,
