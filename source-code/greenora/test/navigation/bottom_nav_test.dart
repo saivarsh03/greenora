@@ -1,0 +1,153 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:greenora/app/app.dart';
+import 'package:greenora/app/theme/theme.dart';
+import 'package:greenora/app/router/app_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  group('Bottom NavigationBar (5 tabs)', () {
+    testWidgets('renders all five tabs and switches screens with selected icons', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: GreenoraApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Home tab is selected initially.
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.text('Explore'), findsOneWidget);
+      expect(find.text('Community'), findsOneWidget);
+      expect(find.text('Learn'), findsOneWidget);
+      expect(find.text('Profile'), findsOneWidget);
+
+      expect(find.text('Make today a little greener'), findsOneWidget);
+      expect(find.byIcon(Icons.home_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.explore_outlined), findsOneWidget);
+
+      // Tap Explore
+      await tester.tap(find.text('Explore'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Discover sustainable swaps and local eco hubs'),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.explore_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.home_outlined), findsOneWidget);
+
+      // Tap Community
+      await tester.tap(find.text('Community'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Stories, swaps, and local green initiatives'),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.groups_rounded), findsOneWidget);
+
+      // Tap Learn
+      await tester.tap(find.text('Learn'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Practical guides for everyday sustainable living'),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.menu_book_rounded), findsOneWidget);
+
+      // Tap Profile
+      await tester.tap(find.text('Profile'));
+      await tester.pumpAndSettle();
+      expect(find.text('Greenora Member'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.byIcon(Icons.person_rounded),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('preserves tab UI state when switching between tabs', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: GreenoraApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Select "Nurseries" filter on Explore.
+      await tester.tap(find.text('Explore'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilterChip, 'Nurseries'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fernwood Plant Nursery'), findsOneWidget);
+      expect(find.text('Bamboo Home Essentials'), findsNothing);
+
+      // Like first post on Community.
+      await tester.tap(find.text('Community'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Like post').first);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
+
+      // Bookmark first guide on Learn.
+      await tester.tap(find.text('Learn'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Bookmark guide').first);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.bookmark_rounded), findsOneWidget);
+
+      // Switch to Profile, then back to each tab and confirm state persisted.
+      await tester.tap(find.text('Profile'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Explore'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fernwood Plant Nursery'), findsOneWidget);
+      expect(find.text('Bamboo Home Essentials'), findsNothing);
+
+      await tester.tap(find.text('Community'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
+
+      await tester.tap(find.text('Learn'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.bookmark_rounded), findsOneWidget);
+    });
+
+    testWidgets('renders cleanly at 360px phone width in dark mode', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: Consumer(
+            builder: (context, ref, _) {
+              return MaterialApp.router(
+                theme: AppTheme.light,
+                darkTheme: AppTheme.dark,
+                themeMode: ThemeMode.dark,
+                routerConfig: ref.watch(appRouterProvider),
+              );
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (final tab in ['Explore', 'Community', 'Learn', 'Profile', 'Home']) {
+        await tester.tap(find.text(tab));
+        await tester.pumpAndSettle();
+        expect(find.byType(NavigationBar), findsOneWidget);
+      }
+    });
+  });
+}

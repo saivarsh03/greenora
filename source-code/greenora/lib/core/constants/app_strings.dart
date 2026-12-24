@@ -4,12 +4,17 @@ final class AppStrings {
 
   static const String appName = 'Greenora';
 
-  // Bottom navigation tab labels
+  // Primary bottom navigation tab labels
   static const String navHome = 'Home';
+  static const String navExplore = 'Explore';
+  static const String navCommunity = 'Community';
+  static const String navLearn = 'Learn';
+  static const String navProfile = 'Profile';
+
+  // Secondary labels retained for planned features
   static const String navCatalog = 'Catalog';
   static const String navEcoMap = 'Eco Map';
   static const String navCart = 'Cart';
-  static const String navProfile = 'Profile';
 
   // Common actions
   static const String actionRetry = 'Retry';

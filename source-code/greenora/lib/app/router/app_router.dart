@@ -1,21 +1,125 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/app_scaffold_shell.dart';
+import '../../features/community/screens/community_screen.dart';
+import '../../features/explore/screens/explore_screen.dart';
+import '../../features/home/screens/home_screen.dart';
+import '../../features/learn/screens/learn_screen.dart';
+import '../../features/profile/screens/profile_screen.dart';
 import 'route_names.dart';
 
+final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+final _homeBranchKey = GlobalKey<NavigatorState>(debugLabel: 'homeBranch');
+final _exploreBranchKey = GlobalKey<NavigatorState>(
+  debugLabel: 'exploreBranch',
+);
+final _communityBranchKey = GlobalKey<NavigatorState>(
+  debugLabel: 'communityBranch',
+);
+final _learnBranchKey = GlobalKey<NavigatorState>(debugLabel: 'learnBranch');
+final _profileBranchKey = GlobalKey<NavigatorState>(
+  debugLabel: 'profileBranch',
+);
+
 /// Provides the application's declarative [GoRouter] instance.
+///
+/// Uses [StatefulShellRoute.indexedStack] to preserve each tab's navigation
+/// stack, scroll position, and local widget state across tab switches.
 final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
+    navigatorKey: _rootNavigatorKey,
     initialLocation: RoutePaths.home,
     routes: [
-      GoRoute(
-        path: RoutePaths.home,
-        name: RouteNames.home,
-        builder: (context, state) => const AppScaffoldShell(),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return AppScaffoldShell(navigationShell: navigationShell);
+        },
+        branches: [
+          StatefulShellBranch(
+            navigatorKey: _homeBranchKey,
+            routes: [
+              GoRoute(
+                path: RoutePaths.home,
+                name: RouteNames.home,
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            navigatorKey: _exploreBranchKey,
+            routes: [
+              GoRoute(
+                path: RoutePaths.explore,
+                name: RouteNames.explore,
+                builder: (context, state) => const ExploreScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            navigatorKey: _communityBranchKey,
+            routes: [
+              GoRoute(
+                path: RoutePaths.community,
+                name: RouteNames.community,
+                builder: (context, state) => const CommunityScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            navigatorKey: _learnBranchKey,
+            routes: [
+              GoRoute(
+                path: RoutePaths.learn,
+                name: RouteNames.learn,
+                builder: (context, state) => const LearnScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            navigatorKey: _profileBranchKey,
+            routes: [
+              GoRoute(
+                path: RoutePaths.profile,
+                name: RouteNames.profile,
+                builder: (context, state) => const ProfileScreen(),
+              ),
+            ],
+          ),
+        ],
       ),
-      // Feature routes (onboarding, auth, catalog, cart, profile, notifications)
-      // will be registered here once requirements are approved.
     ],
+    errorBuilder: (context, state) {
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.eco_outlined, size: 56),
+                const SizedBox(height: 12),
+                Text(
+                  'Page not found',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  state.uri.toString(),
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 20),
+                FilledButton.icon(
+                  onPressed: () => context.go(RoutePaths.home),
+                  icon: const Icon(Icons.home_rounded),
+                  label: const Text('Back to Home'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
   );
 });
