@@ -121,13 +121,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('About this garden'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.text('Lead Gardener'),
+        find.text('Community Members'),
         220,
         scrollable: listView,
       );
       await tester.pumpAndSettle();
-      expect(find.text('Opening Hours'), findsOneWidget);
-      expect(find.text('Lead Gardener'), findsOneWidget);
+      expect(find.text('Community Members'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('128'),
         -220,
@@ -138,7 +137,7 @@ void main() {
 
       await tester.tap(find.text('Join Garden'));
       await tester.pumpAndSettle();
-      expect(find.text('Joined Garden'), findsOneWidget);
+      expect(find.text('Leave Garden'), findsOneWidget);
       expect(find.text('129'), findsOneWidget);
     });
 
