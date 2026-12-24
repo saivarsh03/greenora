@@ -5,6 +5,7 @@ final class RouteNames {
   // Primary bottom navigation tabs
   static const String home = 'home';
   static const String explore = 'explore';
+  static const String gardenDetail = 'garden-detail';
   static const String community = 'community';
   static const String learn = 'learn';
   static const String profile = 'profile';
@@ -24,6 +25,7 @@ final class RoutePaths {
   // Primary bottom navigation tabs
   static const String home = '/';
   static const String explore = '/explore';
+  static const String gardenDetail = '/explore/:gardenId';
   static const String community = '/community';
   static const String learn = '/learn';
   static const String profile = '/profile';

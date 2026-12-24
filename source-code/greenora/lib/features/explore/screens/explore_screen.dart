@@ -1,99 +1,149 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/router/route_names.dart';
 import '../../../app/theme/theme.dart';
-import '../../../core/constants/app_assets.dart';
-import '../../../core/widgets/eco_image.dart';
+import '../../../data/datasources/gardens_seed_data.dart';
+import '../../../data/models/garden.dart';
+import '../providers/explore_providers.dart';
+import '../widgets/garden_explore_card.dart';
 
-/// Explore screen — Tab 2 of the primary navigation shell.
+/// Explore Gardens screen — Tab 2 of the primary navigation shell.
 ///
-/// Showcases organic gardens, vegetables, flowers, composting, planting, and
-/// watering destinations with category filter chips preserved across tabs.
-class ExploreScreen extends StatefulWidget {
+/// Includes live search, category filter chips, favorites filter, sorting
+/// options, interactive favorites, and a button on each card to open details.
+class ExploreScreen extends ConsumerStatefulWidget {
   const ExploreScreen({super.key});
 
   @override
-  State<ExploreScreen> createState() => _ExploreScreenState();
+  ConsumerState<ExploreScreen> createState() => _ExploreScreenState();
 }
 
-class _ExploreScreenState extends State<ExploreScreen> {
-  static const List<String> _filters = [
-    'All',
-    'Nurseries',
-    'Vegetables',
-    'Flowers',
-    'Composting',
-    'Planting',
-  ];
+class _ExploreScreenState extends ConsumerState<ExploreScreen> {
+  final TextEditingController _searchController = TextEditingController();
 
-  static const List<
-    ({
-      String title,
-      String category,
-      String meta,
-      String imageAsset,
-      IconData icon,
-    })
-  >
-  _items = [
-    (
-      title: 'Fernwood Plant Nursery',
-      category: 'Nurseries',
-      meta: '1.4 km • Native & indoor plants',
-      imageAsset: AppAssets.gardenBotanical,
-      icon: Icons.yard_outlined,
-    ),
-    (
-      title: 'Oakridge Organic Harvest Beds',
-      category: 'Vegetables',
-      meta: '0.9 km • Heirloom tomatoes, herbs & greens',
-      imageAsset: AppAssets.gardenVegetables,
-      icon: Icons.eco_outlined,
-    ),
-    (
-      title: 'Pollinator Lavender Meadow',
-      category: 'Flowers',
-      meta: '1.8 km • Lavender, marigolds & bee habitats',
-      imageAsset: AppAssets.gardenFlowers,
-      icon: Icons.local_florist_outlined,
-    ),
-    (
-      title: 'GreenLoop Compost Exchange',
-      category: 'Composting',
-      meta: '2.1 km • Layered organic compost drop-off',
-      imageAsset: AppAssets.gardenComposting,
-      icon: Icons.compost_rounded,
-    ),
-    (
-      title: 'Community Seedling Swap',
-      category: 'Planting',
-      meta: '1.2 km • Starter trays & organic soil mix',
-      imageAsset: AppAssets.gardenPlanting,
-      icon: Icons.spa_outlined,
-    ),
-    (
-      title: 'Leaf & Jar Watering Station',
-      category: 'Nurseries',
-      meta: '0.8 km • Rainwater cistern & metal cans',
-      imageAsset: AppAssets.gardenWatering,
-      icon: Icons.water_drop_outlined,
-    ),
-  ];
+  String _searchQuery = '';
+  GardenCategory? _selectedCategory;
+  bool _favoritesOnly = false;
+  GardenSortOption _sortOption = GardenSortOption.recommended;
 
-  String _selectedFilter = 'All';
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<Garden> _filteredGardens(Set<String> favoriteIds) {
+    final query = _searchQuery.trim().toLowerCase();
+
+    final list = GardensSeedData.all.where((garden) {
+      if (_favoritesOnly && !favoriteIds.contains(garden.id)) return false;
+      if (_selectedCategory != null && garden.category != _selectedCategory) {
+        return false;
+      }
+      if (query.isEmpty) return true;
+      return garden.name.toLowerCase().contains(query) ||
+          garden.location.toLowerCase().contains(query) ||
+          garden.description.toLowerCase().contains(query) ||
+          garden.category.label.toLowerCase().contains(query);
+    }).toList();
+
+    switch (_sortOption) {
+      case GardenSortOption.recommended:
+        return list;
+      case GardenSortOption.ratingHigh:
+        list.sort((a, b) => b.rating.compareTo(a.rating));
+      case GardenSortOption.membersHigh:
+        list.sort((a, b) => b.memberCount.compareTo(a.memberCount));
+      case GardenSortOption.nearest:
+        list.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+    }
+    return list;
+  }
+
+  void _resetFilters() {
+    _searchController.clear();
+    setState(() {
+      _searchQuery = '';
+      _selectedCategory = null;
+      _favoritesOnly = false;
+      _sortOption = GardenSortOption.recommended;
+    });
+  }
+
+  void _showSortSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        final textTheme = Theme.of(sheetContext).textTheme;
+        final colorScheme = Theme.of(sheetContext).colorScheme;
+
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Sort Gardens', style: textTheme.headlineSmall),
+                const SizedBox(height: AppSpacing.xs),
+                for (final option in GardenSortOption.values)
+                  ListTile(
+                    leading: Icon(option.icon),
+                    title: Text(option.label),
+                    trailing: _sortOption == option
+                        ? Icon(Icons.check_rounded, color: colorScheme.primary)
+                        : null,
+                    onTap: () {
+                      setState(() => _sortOption = option);
+                      Navigator.of(sheetContext).pop();
+                    },
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
-    final visibleItems = _selectedFilter == 'All'
-        ? _items
-        : _items.where((item) => item.category == _selectedFilter).toList();
+    final eco = context.ecoColors;
+    final favoriteIds = ref.watch(favoriteGardensProvider);
+    final joinedIds = ref.watch(joinedGardensProvider);
+    final visibleGardens = _filteredGardens(favoriteIds);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Explore')),
+      appBar: AppBar(
+        title: const Text('Explore Gardens'),
+        actions: [
+          IconButton(
+            tooltip: 'Sort gardens',
+            onPressed: _showSortSheet,
+            icon: const Icon(Icons.sort_rounded),
+          ),
+          const SizedBox(width: AppSpacing.xxs),
+        ],
+      ),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final isWide = constraints.maxWidth >= 760;
+          final isWide = constraints.maxWidth >= 780;
+          final horizontalPad = isWide
+              ? AppSpacing.xl
+              : AppSpacing.screenPadding;
+          final effectiveWidth =
+              constraints.maxWidth.clamp(0.0, AppSpacing.maxContentWidth) -
+              (horizontalPad * 2);
 
           return Align(
             alignment: Alignment.topCenter,
@@ -102,143 +152,196 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 maxWidth: AppSpacing.maxContentWidth,
               ),
               child: ListView(
-                padding: AppSpacing.pageInsets,
+                padding: EdgeInsets.symmetric(
+                  horizontal: horizontalPad,
+                  vertical: AppSpacing.md,
+                ),
                 children: [
                   Text(
                     'Discover sustainable swaps and local eco hubs',
                     style: textTheme.bodyMedium,
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  Wrap(
-                    spacing: AppSpacing.xs,
-                    runSpacing: AppSpacing.xs,
-                    children: [
-                      for (final filter in _filters)
-                        FilterChip(
-                          label: Text(filter),
-                          selected: _selectedFilter == filter,
-                          onSelected: (_) {
-                            setState(() => _selectedFilter = filter);
-                          },
+
+                  // Search bar
+                  TextField(
+                    controller: _searchController,
+                    onChanged: (value) => setState(() => _searchQuery = value),
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: 'Search by name, area, or category...',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              tooltip: 'Clear search',
+                              icon: const Icon(Icons.close_rounded),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                            )
+                          : null,
+                      border: const OutlineInputBorder(
+                        borderRadius: AppSpacing.borderRadiusPill,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: AppSpacing.borderRadiusPill,
+                        borderSide: BorderSide(color: eco.cardBorder),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: AppSpacing.borderRadiusPill,
+                        borderSide: BorderSide(
+                          color: colorScheme.primary,
+                          width: 1.6,
                         ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+
+                  // Category & Favorites filter chips
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    clipBehavior: Clip.none,
+                    child: Row(
+                      children: [
+                        FilterChip(
+                          label: const Text('All'),
+                          selected:
+                              _selectedCategory == null && !_favoritesOnly,
+                          onSelected: (_) => setState(() {
+                            _selectedCategory = null;
+                            _favoritesOnly = false;
+                          }),
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        FilterChip(
+                          avatar: Icon(
+                            _favoritesOnly
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_outline_rounded,
+                            size: 16,
+                            color: colorScheme.primary,
+                          ),
+                          label: Text('Favorites (${favoriteIds.length})'),
+                          selected: _favoritesOnly,
+                          onSelected: (selected) => setState(() {
+                            _favoritesOnly = selected;
+                          }),
+                        ),
+                        for (final category in GardenCategory.values) ...[
+                          const SizedBox(width: AppSpacing.xs),
+                          FilterChip(
+                            label: Text(category.label),
+                            selected: _selectedCategory == category,
+                            onSelected: (selected) => setState(() {
+                              _selectedCategory = selected ? category : null;
+                            }),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+
+                  // Result count + active sort chip
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${visibleGardens.length} ${visibleGardens.length == 1 ? 'garden' : 'gardens'}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleSmall,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      ActionChip(
+                        avatar: Icon(_sortOption.icon, size: 16),
+                        label: Text(_sortOption.label),
+                        onPressed: _showSortSheet,
+                      ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.lg),
-                  if (isWide)
+                  const SizedBox(height: AppSpacing.sm),
+
+                  if (visibleGardens.isEmpty)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.xl),
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.search_off_rounded,
+                              size: 46,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              'No matching gardens found',
+                              style: textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: AppSpacing.xxs),
+                            Text(
+                              'Try adjusting your search, category, or favorites filter.',
+                              textAlign: TextAlign.center,
+                              style: textTheme.bodyMedium,
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            OutlinedButton(
+                              onPressed: _resetFilters,
+                              child: const Text('Reset filters'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else if (isWide)
                     Wrap(
                       spacing: AppSpacing.md,
                       runSpacing: AppSpacing.md,
                       children: [
-                        for (final item in visibleItems)
+                        for (final garden in visibleGardens)
                           SizedBox(
-                            width: (constraints.maxWidth - 40 - AppSpacing.md) /
-                                2,
-                            child: _ExploreCard(
-                              title: item.title,
-                              category: item.category,
-                              meta: item.meta,
-                              imageAsset: item.imageAsset,
-                              icon: item.icon,
-                              colorScheme: colorScheme,
+                            width: (effectiveWidth - AppSpacing.md) / 2,
+                            child: GardenExploreCard(
+                              garden: garden,
+                              isFavorite: favoriteIds.contains(garden.id),
+                              isJoined: joinedIds.contains(garden.id),
+                              onFavoriteToggle: () => ref
+                                  .read(favoriteGardensProvider.notifier)
+                                  .toggle(garden.id),
+                              onViewDetails: () => context.pushNamed(
+                                RouteNames.gardenDetail,
+                                pathParameters: {'gardenId': garden.id},
+                              ),
                             ),
                           ),
                       ],
                     )
                   else
-                    for (final item in visibleItems) ...[
-                      _ExploreCard(
-                        title: item.title,
-                        category: item.category,
-                        meta: item.meta,
-                        imageAsset: item.imageAsset,
-                        icon: item.icon,
-                        colorScheme: colorScheme,
+                    for (var i = 0; i < visibleGardens.length; i++) ...[
+                      GardenExploreCard(
+                        garden: visibleGardens[i],
+                        isFavorite: favoriteIds.contains(visibleGardens[i].id),
+                        isJoined: joinedIds.contains(visibleGardens[i].id),
+                        onFavoriteToggle: () => ref
+                            .read(favoriteGardensProvider.notifier)
+                            .toggle(visibleGardens[i].id),
+                        onViewDetails: () => context.pushNamed(
+                          RouteNames.gardenDetail,
+                          pathParameters: {'gardenId': visibleGardens[i].id},
+                        ),
                       ),
-                      const SizedBox(height: AppSpacing.md),
+                      if (i != visibleGardens.length - 1)
+                        const SizedBox(height: AppSpacing.md),
                     ],
+                  const SizedBox(height: AppSpacing.lg),
                 ],
               ),
             ),
           );
         },
-      ),
-    );
-  }
-}
-
-class _ExploreCard extends StatelessWidget {
-  const _ExploreCard({
-    required this.title,
-    required this.category,
-    required this.meta,
-    required this.imageAsset,
-    required this.icon,
-    required this.colorScheme,
-  });
-
-  final String title;
-  final String category;
-  final String meta;
-  final String imageAsset;
-  final IconData icon;
-  final ColorScheme colorScheme;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Card(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AspectRatio(
-            aspectRatio: 16 / 9,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                EcoImage(
-                  source: imageAsset,
-                  semanticLabel: title,
-                  fallbackIcon: icon,
-                ),
-                Positioned(
-                  top: AppSpacing.sm,
-                  left: AppSpacing.sm,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm,
-                      vertical: AppSpacing.xxs,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.cream.withValues(alpha: 0.94),
-                      borderRadius: AppSpacing.borderRadiusPill,
-                    ),
-                    child: Text(
-                      category,
-                      style: textTheme.labelSmall?.copyWith(
-                        color: AppColors.primaryDark,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          ListTile(
-            leading: CircleAvatar(
-              backgroundColor: colorScheme.secondaryContainer,
-              child: Icon(
-                icon,
-                color: colorScheme.primary,
-                size: AppSpacing.iconSm,
-              ),
-            ),
-            title: Text(title, style: textTheme.titleMedium),
-            subtitle: Text(meta, style: textTheme.bodyMedium),
-            trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-          ),
-        ],
       ),
     );
   }

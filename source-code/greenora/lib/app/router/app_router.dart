@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/widgets/app_scaffold_shell.dart';
 import '../../features/community/screens/community_screen.dart';
 import '../../features/explore/screens/explore_screen.dart';
+import '../../features/explore/screens/garden_detail_screen.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/learn/screens/learn_screen.dart';
 import '../../features/profile/screens/profile_screen.dart';
@@ -88,6 +89,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: RoutePaths.gardenDetail,
+        name: RouteNames.gardenDetail,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) {
+          final gardenId = state.pathParameters['gardenId'] ?? '';
+          return GardenDetailScreen(gardenId: gardenId);
+        },
       ),
     ],
     errorBuilder: (context, state) {

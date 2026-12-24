@@ -1,11 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:greenora/app/app.dart';
-import 'package:greenora/app/theme/theme.dart';
 import 'package:greenora/app/router/app_router.dart';
+import 'package:greenora/app/theme/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  Finder navTab(String label) => find.descendant(
+    of: find.byType(NavigationBar),
+    matching: find.text(label),
+  );
+
   group('Bottom NavigationBar (5 tabs)', () {
     testWidgets('renders all five tabs and switches screens with selected icons', (
       tester,
@@ -18,18 +23,18 @@ void main() {
       await tester.pumpAndSettle();
 
       // Home tab is selected initially.
-      expect(find.text('Home'), findsOneWidget);
-      expect(find.text('Explore'), findsOneWidget);
-      expect(find.text('Community'), findsOneWidget);
-      expect(find.text('Learn'), findsOneWidget);
-      expect(find.text('Profile'), findsOneWidget);
+      expect(navTab('Home'), findsOneWidget);
+      expect(navTab('Explore'), findsOneWidget);
+      expect(navTab('Community'), findsOneWidget);
+      expect(navTab('Learn'), findsOneWidget);
+      expect(navTab('Profile'), findsOneWidget);
 
       expect(find.text('Make today a little greener'), findsOneWidget);
       expect(find.byIcon(Icons.home_rounded), findsOneWidget);
       expect(find.byIcon(Icons.explore_outlined), findsOneWidget);
 
       // Tap Explore
-      await tester.tap(find.text('Explore'));
+      await tester.tap(navTab('Explore'));
       await tester.pumpAndSettle();
       expect(
         find.text('Discover sustainable swaps and local eco hubs'),
@@ -39,7 +44,7 @@ void main() {
       expect(find.byIcon(Icons.home_outlined), findsOneWidget);
 
       // Tap Community
-      await tester.tap(find.text('Community'));
+      await tester.tap(navTab('Community'));
       await tester.pumpAndSettle();
       expect(
         find.text('Stories, swaps, and local green initiatives'),
@@ -48,7 +53,7 @@ void main() {
       expect(find.byIcon(Icons.groups_rounded), findsOneWidget);
 
       // Tap Learn
-      await tester.tap(find.text('Learn'));
+      await tester.tap(navTab('Learn'));
       await tester.pumpAndSettle();
       expect(
         find.text('Practical guides for everyday sustainable living'),
@@ -57,7 +62,7 @@ void main() {
       expect(find.byIcon(Icons.menu_book_rounded), findsOneWidget);
 
       // Tap Profile
-      await tester.tap(find.text('Profile'));
+      await tester.tap(navTab('Profile'));
       await tester.pumpAndSettle();
       expect(find.text('Greenora Member'), findsOneWidget);
       expect(
@@ -80,7 +85,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Select "Nurseries" filter on Explore.
-      await tester.tap(find.text('Explore'));
+      await tester.tap(navTab('Explore'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilterChip, 'Nurseries'));
       await tester.pumpAndSettle();
@@ -88,7 +93,7 @@ void main() {
       expect(find.text('Oakridge Organic Harvest Beds'), findsNothing);
 
       // Like first post on Community.
-      await tester.tap(find.text('Community'));
+      await tester.tap(navTab('Community'));
       await tester.pumpAndSettle();
       final likeBtn = find.byTooltip('Like post').first;
       await tester.ensureVisible(likeBtn);
@@ -98,7 +103,7 @@ void main() {
       expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
 
       // Bookmark first guide on Learn.
-      await tester.tap(find.text('Learn'));
+      await tester.tap(navTab('Learn'));
       await tester.pumpAndSettle();
       final bookmarkBtn = find.byTooltip('Bookmark guide').first;
       await tester.ensureVisible(bookmarkBtn);
@@ -108,19 +113,19 @@ void main() {
       expect(find.byIcon(Icons.bookmark_rounded), findsOneWidget);
 
       // Switch to Profile, then back to each tab and confirm state persisted.
-      await tester.tap(find.text('Profile'));
+      await tester.tap(navTab('Profile'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Explore'));
+      await tester.tap(navTab('Explore'));
       await tester.pumpAndSettle();
       expect(find.text('Fernwood Plant Nursery'), findsOneWidget);
       expect(find.text('Oakridge Organic Harvest Beds'), findsNothing);
 
-      await tester.tap(find.text('Community'));
+      await tester.tap(navTab('Community'));
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
 
-      await tester.tap(find.text('Learn'));
+      await tester.tap(navTab('Learn'));
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.bookmark_rounded), findsOneWidget);
     });
@@ -150,7 +155,7 @@ void main() {
       await tester.pumpAndSettle();
 
       for (final tab in ['Explore', 'Community', 'Learn', 'Profile', 'Home']) {
-        await tester.tap(find.text(tab));
+        await tester.tap(navTab(tab));
         await tester.pumpAndSettle();
         expect(find.byType(NavigationBar), findsOneWidget);
       }
