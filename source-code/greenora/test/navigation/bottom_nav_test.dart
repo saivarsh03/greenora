@@ -59,7 +59,13 @@ void main() {
         find.text('Practical guides for everyday sustainable living'),
         findsOneWidget,
       );
-      expect(find.byIcon(Icons.menu_book_rounded), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.byIcon(Icons.menu_book_rounded),
+        ),
+        findsOneWidget,
+      );
 
       // Tap Profile
       await tester.tap(navTab('Profile'));
@@ -113,12 +119,25 @@ void main() {
       // Bookmark first guide on Learn.
       await tester.tap(navTab('Learn'));
       await tester.pumpAndSettle();
+      final learnScroll = find
+          .descendant(
+            of: find.byType(Scaffold).last,
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text('Starting Your First Raised Bed'),
+        320,
+        scrollable: learnScroll,
+        maxScrolls: 30,
+      );
+      await tester.pumpAndSettle();
       final bookmarkBtn = find.byTooltip('Bookmark guide').first;
       await tester.ensureVisible(bookmarkBtn);
       await tester.pumpAndSettle();
       await tester.tap(bookmarkBtn);
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.bookmark_rounded), findsOneWidget);
+      expect(find.byTooltip('Remove bookmark'), findsOneWidget);
 
       // Switch to Profile, then back to each tab and confirm state persisted.
       await tester.tap(navTab('Profile'));
@@ -135,7 +154,7 @@ void main() {
 
       await tester.tap(navTab('Learn'));
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.bookmark_rounded), findsOneWidget);
+      expect(find.byTooltip('Remove bookmark'), findsOneWidget);
     });
 
     testWidgets('renders cleanly at 360px phone width in dark mode', (

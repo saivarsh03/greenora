@@ -13,4 +13,6 @@ final class AppConstants {
   static const String keyCommunityBookmarkedIds = 'community_bookmarked_ids';
   static const String keyCommunityUserComments = 'community_user_comments';
   static const String keyCommunityUserPosts = 'community_user_posts';
+  static const String keyLearnBookmarkedIds = 'learn_bookmarked_ids';
+  static const String keyLearnCompletedIds = 'learn_completed_ids';
 }

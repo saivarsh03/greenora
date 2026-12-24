@@ -1,68 +1,60 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/router/route_names.dart';
 import '../../../app/theme/theme.dart';
-import '../../../core/constants/app_assets.dart';
-import '../../../core/widgets/eco_image.dart';
+import '../../../data/datasources/learning_seed_data.dart';
+import '../../../data/models/learning_topic.dart';
+import '../providers/learn_providers.dart';
+import '../widgets/widgets.dart';
 
-/// Learn screen — Tab 4 of the primary navigation shell.
+/// Greenora Learning Hub — Tab 4 of the primary navigation shell.
 ///
-/// Features visual gardening guides for composting, planting, watering, and
-/// organic garden care, preserving bookmarks across navigation switches.
-class LearnScreen extends StatefulWidget {
+/// Showcases 6 gardening categories with images & descriptions, a live progress
+/// banner, search, bookmark filtering, learning cards, and topic detail pages.
+class LearnScreen extends ConsumerStatefulWidget {
   const LearnScreen({super.key});
 
   @override
-  State<LearnScreen> createState() => _LearnScreenState();
+  ConsumerState<LearnScreen> createState() => _LearnScreenState();
 }
 
-class _LearnScreenState extends State<LearnScreen> {
-  static const List<
-    ({
-      String id,
-      String title,
-      String duration,
-      String imageAsset,
-      IconData icon,
-    })
-  >
-  _guides = [
-    (
-      id: 'guide-1',
-      title: 'Beginner Guide to Home Composting',
-      duration: '5 min read • Soil health',
-      imageAsset: AppAssets.gardenComposting,
-      icon: Icons.compost_rounded,
-    ),
-    (
-      id: 'guide-2',
-      title: 'Planting Seedlings for Strong Roots',
-      duration: '4 min read • Getting started',
-      imageAsset: AppAssets.gardenPlanting,
-      icon: Icons.spa_outlined,
-    ),
-    (
-      id: 'guide-3',
-      title: 'Smart Morning Watering Habits',
-      duration: '6 min read • Water saving',
-      imageAsset: AppAssets.gardenWatering,
-      icon: Icons.water_drop_outlined,
-    ),
-    (
-      id: 'guide-4',
-      title: 'Growing Organic Vegetables at Home',
-      duration: '7 min read • Kitchen garden',
-      imageAsset: AppAssets.gardenVegetables,
-      icon: Icons.eco_outlined,
-    ),
-  ];
+class _LearnScreenState extends ConsumerState<LearnScreen> {
+  final TextEditingController _searchController = TextEditingController();
 
-  final Set<String> _savedIds = {};
+  String _searchQuery = '';
+  LearningCategory? _selectedCategory;
+  bool _bookmarkedOnly = false;
 
-  void _toggleSaved(String id) {
-    setState(() {
-      if (!_savedIds.add(id)) {
-        _savedIds.remove(id);
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<LearningTopic> _filteredTopics(Set<String> bookmarkedIds) {
+    final query = _searchQuery.trim().toLowerCase();
+
+    return LearningSeedData.topics.where((topic) {
+      if (_bookmarkedOnly && !bookmarkedIds.contains(topic.id)) return false;
+      if (_selectedCategory != null && topic.category != _selectedCategory) {
+        return false;
       }
+      if (query.isEmpty) return true;
+      return topic.title.toLowerCase().contains(query) ||
+          topic.summary.toLowerCase().contains(query) ||
+          topic.category.title.toLowerCase().contains(query) ||
+          topic.difficulty.toLowerCase().contains(query);
+    }).toList();
+  }
+
+  void _resetFilters() {
+    _searchController.clear();
+    setState(() {
+      _searchQuery = '';
+      _selectedCategory = null;
+      _bookmarkedOnly = false;
     });
   }
 
@@ -70,73 +62,271 @@ class _LearnScreenState extends State<LearnScreen> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
+    final eco = context.ecoColors;
+    final bookmarkedIds = ref.watch(bookmarkedTopicsProvider);
+    final completedIds = ref.watch(completedTopicsProvider);
+    final visibleTopics = _filteredTopics(bookmarkedIds);
+    final totalTopics = LearningSeedData.topics.length;
+    final progress = totalTopics == 0 ? 0.0 : completedIds.length / totalTopics;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Learn')),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: AppSpacing.maxContentWidth,
-          ),
-          child: ListView(
-            padding: AppSpacing.pageInsets,
-            children: [
-              Text(
-                'Practical guides for everyday sustainable living',
-                style: textTheme.bodyMedium,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth >= 780;
+          final horizontalPad = isWide
+              ? AppSpacing.xl
+              : AppSpacing.screenPadding;
+          final effectiveWidth =
+              constraints.maxWidth.clamp(0.0, AppSpacing.maxContentWidth) -
+              (horizontalPad * 2);
+          final categoryCols = isWide ? 3 : 2;
+          final categoryWidth =
+              (effectiveWidth - (AppSpacing.sm * (categoryCols - 1))) /
+              categoryCols;
+
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppSpacing.maxContentWidth,
               ),
-              const SizedBox(height: AppSpacing.md),
-              for (final guide in _guides) ...[
-                Card(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              child: ListView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: horizontalPad,
+                  vertical: AppSpacing.md,
+                ),
+                children: [
+                  Text(
+                    'Practical guides for everyday sustainable living',
+                    style: textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+
+                  // Search bar
+                  TextField(
+                    controller: _searchController,
+                    onChanged: (value) => setState(() => _searchQuery = value),
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: 'Search guides, categories, or tips...',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              tooltip: 'Clear search',
+                              icon: const Icon(Icons.close_rounded),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                            )
+                          : null,
+                      border: const OutlineInputBorder(
+                        borderRadius: AppSpacing.borderRadiusPill,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: AppSpacing.borderRadiusPill,
+                        borderSide: BorderSide(color: eco.cardBorder),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+
+                  // Learning progress card
+                  Card(
+                    color: eco.sageSurface,
+                    child: Padding(
+                      padding: AppSpacing.cardInsets,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.menu_book_rounded,
+                                color: colorScheme.primary,
+                              ),
+                              const SizedBox(width: AppSpacing.xs),
+                              Expanded(
+                                child: Text(
+                                  'Your Learning Progress',
+                                  style: textTheme.titleMedium,
+                                ),
+                              ),
+                              Text(
+                                '${completedIds.length}/$totalTopics done',
+                                style: textTheme.labelMedium?.copyWith(
+                                  color: colorScheme.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          ClipRRect(
+                            borderRadius: AppSpacing.borderRadiusPill,
+                            child: LinearProgressIndicator(
+                              value: progress,
+                              minHeight: 8,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+
+                  // 6 Categories grid
+                  Row(
                     children: [
-                      AspectRatio(
-                        aspectRatio: 16 / 9,
-                        child: EcoImage(
-                          source: guide.imageAsset,
-                          semanticLabel: guide.title,
-                          fallbackIcon: guide.icon,
+                      Expanded(
+                        child: Text(
+                          'Browse Categories',
+                          style: textTheme.titleLarge,
                         ),
                       ),
-                      ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: colorScheme.secondaryContainer,
-                          child: Icon(
-                            guide.icon,
-                            color: colorScheme.primary,
-                            size: AppSpacing.iconSm,
+                      if (_selectedCategory != null)
+                        TextButton(
+                          onPressed: () =>
+                              setState(() => _selectedCategory = null),
+                          child: const Text('Clear'),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    children: [
+                      for (final meta in LearningSeedData.categories)
+                        SizedBox(
+                          width: categoryWidth,
+                          child: LearningCategoryCard(
+                            meta: meta,
+                            topicCount: LearningSeedData.countForCategory(
+                              meta.category,
+                            ),
+                            isSelected: _selectedCategory == meta.category,
+                            onTap: () => setState(() {
+                              _selectedCategory =
+                                  _selectedCategory == meta.category
+                                  ? null
+                                  : meta.category;
+                            }),
                           ),
                         ),
-                        title: Text(guide.title, style: textTheme.titleMedium),
-                        subtitle: Text(
-                          guide.duration,
-                          style: textTheme.bodyMedium,
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+
+                  // Filter chips row + topic count
+                  Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        _selectedCategory != null
+                            ? _selectedCategory!.title
+                            : 'All Guides',
+                        style: textTheme.titleLarge,
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      FilterChip(
+                        avatar: Icon(
+                          _bookmarkedOnly
+                              ? Icons.bookmark_rounded
+                              : Icons.bookmark_outline_rounded,
+                          size: 16,
+                          color: colorScheme.primary,
                         ),
-                        trailing: IconButton(
-                          tooltip: _savedIds.contains(guide.id)
-                              ? 'Remove bookmark'
-                              : 'Bookmark guide',
-                          onPressed: () => _toggleSaved(guide.id),
-                          icon: Icon(
-                            _savedIds.contains(guide.id)
-                                ? Icons.bookmark_rounded
-                                : Icons.bookmark_outline_rounded,
-                            color: _savedIds.contains(guide.id)
-                                ? colorScheme.primary
-                                : colorScheme.onSurfaceVariant,
-                          ),
-                        ),
+                        label: Text('Saved (${bookmarkedIds.length})'),
+                        selected: _bookmarkedOnly,
+                        onSelected: (selected) =>
+                            setState(() => _bookmarkedOnly = selected),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-              ],
-            ],
-          ),
-        ),
+                  const SizedBox(height: AppSpacing.sm),
+
+                  if (visibleTopics.isEmpty)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.xl),
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.search_off_rounded,
+                              size: 46,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              'No guides match your filter',
+                              style: textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: AppSpacing.xxs),
+                            Text(
+                              'Try another category, keyword, or turn off the Saved filter.',
+                              textAlign: TextAlign.center,
+                              style: textTheme.bodyMedium,
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            OutlinedButton(
+                              onPressed: _resetFilters,
+                              child: const Text('Reset filters'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else if (isWide)
+                    Wrap(
+                      spacing: AppSpacing.md,
+                      runSpacing: AppSpacing.md,
+                      children: [
+                        for (final topic in visibleTopics)
+                          SizedBox(
+                            width: (effectiveWidth - AppSpacing.md) / 2,
+                            child: LearningTopicCard(
+                              topic: topic,
+                              isBookmarked: bookmarkedIds.contains(topic.id),
+                              isCompleted: completedIds.contains(topic.id),
+                              onBookmarkToggle: () => ref
+                                  .read(bookmarkedTopicsProvider.notifier)
+                                  .toggle(topic.id),
+                              onTap: () => context.pushNamed(
+                                RouteNames.topicDetail,
+                                pathParameters: {'topicId': topic.id},
+                              ),
+                            ),
+                          ),
+                      ],
+                    )
+                  else
+                    for (var i = 0; i < visibleTopics.length; i++) ...[
+                      LearningTopicCard(
+                        topic: visibleTopics[i],
+                        isBookmarked: bookmarkedIds.contains(
+                          visibleTopics[i].id,
+                        ),
+                        isCompleted: completedIds.contains(visibleTopics[i].id),
+                        onBookmarkToggle: () => ref
+                            .read(bookmarkedTopicsProvider.notifier)
+                            .toggle(visibleTopics[i].id),
+                        onTap: () => context.pushNamed(
+                          RouteNames.topicDetail,
+                          pathParameters: {'topicId': visibleTopics[i].id},
+                        ),
+                      ),
+                      if (i != visibleTopics.length - 1)
+                        const SizedBox(height: AppSpacing.md),
+                    ],
+                  const SizedBox(height: AppSpacing.lg),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

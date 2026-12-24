@@ -9,6 +9,7 @@ import '../../features/explore/screens/garden_detail_screen.dart';
 import '../../features/explore/screens/garden_map_screen.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/learn/screens/learn_screen.dart';
+import '../../features/learn/screens/topic_detail_screen.dart';
 import '../../features/profile/screens/profile_screen.dart';
 import 'route_names.dart';
 
@@ -90,6 +91,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: RoutePaths.topicDetail,
+        name: RouteNames.topicDetail,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) {
+          final topicId = state.pathParameters['topicId'] ?? '';
+          return TopicDetailScreen(topicId: topicId);
+        },
       ),
       GoRoute(
         path: RoutePaths.gardenMap,
