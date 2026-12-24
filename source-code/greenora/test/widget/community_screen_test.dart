@@ -1,12 +1,53 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:greenora/app/theme/theme.dart';
+import 'package:greenora/core/services/image_picker_service.dart';
 import 'package:greenora/features/community/screens/community_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
+final Uint8List _samplePng = Uint8List.fromList(const <int>[
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+  0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+  0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+  0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
+  0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41,
+  0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+  0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00,
+  0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE,
+  0x42, 0x60, 0x82,
+]);
+
+final class _FakeImagePickerService implements ImagePickerService {
+  const _FakeImagePickerService(this.image);
+
+  final PickedImageData? image;
+
+  @override
+  Future<PickedImageData?> pickFromGallery() async => image;
+
+  @override
+  Future<PickedImageData?> pickFromCamera() async => image;
+}
+
 void main() {
-  Widget buildScreen({ThemeMode mode = ThemeMode.light}) {
+  Widget buildScreen({
+    ThemeMode mode = ThemeMode.light,
+    PickedImageData? pickedImage,
+  }) {
     return ProviderScope(
+      overrides: [
+        imagePickerServiceProvider.overrideWithValue(
+          _FakeImagePickerService(
+            pickedImage ??
+                PickedImageData(
+                  bytes: _samplePng,
+                  name: 'balcony_mint.png',
+                ),
+          ),
+        ),
+      ],
       child: MaterialApp(
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
@@ -50,14 +91,12 @@ void main() {
       await tester.pumpWidget(buildScreen());
       await tester.pumpAndSettle();
 
-      // Scroll to Like button on first post: 42 -> 43
       await scrollFeedTo(tester, find.text('Like').first);
       await tester.tap(find.text('Like').first);
       await tester.pumpAndSettle();
       expect(find.text('43 likes'), findsOneWidget);
       expect(find.text('Liked'), findsOneWidget);
 
-      // Scroll back to top, bookmark first post, then check Saved filter
       await scrollFeedTo(
         tester,
         find.byTooltip('Bookmark post').first,
@@ -75,7 +114,6 @@ void main() {
       expect(find.text('Arjun Patel'), findsOneWidget);
       expect(find.text('Greenora Stewards'), findsNothing);
 
-      // Filter by Announcements
       final annChip = find.widgetWithText(FilterChip, 'Announcements');
       await tester.ensureVisible(annChip);
       await tester.pumpAndSettle();
@@ -110,7 +148,96 @@ void main() {
       );
     });
 
-    testWidgets('publishes a new post from the compose sheet', (tester) async {
+    testWidgets('validates title & description before publishing', (
+      tester,
+    ) async {
+      await tester.pumpWidget(buildScreen());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+
+      final publishBtn = find.text('Publish Post');
+      await tester.ensureVisible(publishBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(publishBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Title is required'), findsOneWidget);
+      expect(find.text('Description is required'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Title *'),
+        'Hi',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Description *'),
+        'Too short',
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Title must be at least 4 characters'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Description must be at least 12 characters'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+      'selects device photo, previews it, removes it, and publishes to feed',
+      (tester) async {
+        await tester.pumpWidget(buildScreen());
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byType(FloatingActionButton));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Title *'),
+          'Balcony Mint Harvest',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Description *'),
+          'Harvested fresh mint from my windowsill pot today!',
+        );
+
+        final galleryBtn = find.text('From Gallery');
+        await tester.ensureVisible(galleryBtn);
+        await tester.pumpAndSettle();
+        await tester.tap(galleryBtn);
+        await tester.pumpAndSettle();
+
+        expect(find.text('balcony_mint.png'), findsOneWidget);
+
+        // Remove and re-select to verify preview remove control.
+        await tester.tap(find.byTooltip('Remove photo'));
+        await tester.pumpAndSettle();
+        expect(find.text('balcony_mint.png'), findsNothing);
+
+        await tester.tap(galleryBtn);
+        await tester.pumpAndSettle();
+        expect(find.text('balcony_mint.png'), findsOneWidget);
+
+        final publishBtn = find.text('Publish Post');
+        await tester.ensureVisible(publishBtn);
+        await tester.pumpAndSettle();
+        await tester.tap(publishBtn);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Balcony Mint Harvest'), findsOneWidget);
+        expect(
+          find.text('Harvested fresh mint from my windowsill pot today!'),
+          findsOneWidget,
+        );
+        expect(find.text('Shared to the Greenora community!'), findsOneWidget);
+      },
+    );
+
+    testWidgets('cancels draft creation cleanly with discard confirmation', (
+      tester,
+    ) async {
       await tester.pumpWidget(buildScreen());
       await tester.pumpAndSettle();
 
@@ -118,20 +245,20 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(
-        find.widgetWithText(TextField, 'What’s growing?'),
-        'Harvested fresh mint from my windowsill pot today!',
+        find.widgetWithText(TextFormField, 'Title *'),
+        'Unfinished Draft',
       );
-      final publishButton = find.text('Publish Post');
-      await tester.ensureVisible(publishButton);
+      final cancelBtn = find.text('Cancel');
+      await tester.ensureVisible(cancelBtn);
       await tester.pumpAndSettle();
-      await tester.tap(publishButton);
+      await tester.tap(cancelBtn);
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Harvested fresh mint from my windowsill pot today!'),
-        findsOneWidget,
-      );
-      expect(find.text('Shared to the Greenora community!'), findsOneWidget);
+      expect(find.text('Discard draft?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Discard'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Unfinished Draft'), findsNothing);
     });
 
     testWidgets('renders cleanly on 360px phone dark mode', (tester) async {

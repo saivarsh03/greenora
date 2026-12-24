@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/datasources/community_seed_data.dart';
@@ -75,6 +77,8 @@ class CommunityFeedNotifier extends Notifier<List<CommunityPost>> {
     required String body,
     String? title,
     String? imageAsset,
+    Uint8List? imageBytes,
+    String? imageName,
     String gardenLocation = 'Your Neighborhood Garden',
   }) {
     final trimmedBody = body.trim();
@@ -89,7 +93,9 @@ class CommunityFeedNotifier extends Notifier<List<CommunityPost>> {
       type: type,
       title: (title != null && title.trim().isNotEmpty) ? title.trim() : null,
       body: trimmedBody,
-      imageAsset: imageAsset,
+      imageAsset: imageBytes == null ? imageAsset : null,
+      imageBytes: imageBytes,
+      imageName: imageName,
       dateLabel: 'Just now • Dec 24',
       likeCount: 0,
       comments: const [],

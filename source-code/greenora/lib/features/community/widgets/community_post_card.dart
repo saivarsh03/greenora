@@ -32,7 +32,7 @@ class CommunityPostCard extends StatelessWidget {
   }
 
   void _openImagePreview(BuildContext context) {
-    if (post.imageAsset == null) return;
+    if (!post.hasImage) return;
     showDialog<void>(
       context: context,
       barrierColor: const Color(0xE60B140E),
@@ -45,11 +45,20 @@ class CommunityPostCard extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.md),
                   child: InteractiveViewer(
-                    child: EcoImage(
-                      source: post.imageAsset!,
-                      fit: BoxFit.contain,
+                    child: ClipRRect(
                       borderRadius: AppSpacing.borderRadiusLg,
-                      semanticLabel: post.title ?? post.authorName,
+                      child: post.imageBytes != null
+                          ? Image.memory(
+                              post.imageBytes!,
+                              fit: BoxFit.contain,
+                              semanticLabel: post.title ?? post.authorName,
+                            )
+                          : EcoImage(
+                              source: post.imageAsset!,
+                              fit: BoxFit.contain,
+                              borderRadius: AppSpacing.borderRadiusLg,
+                              semanticLabel: post.title ?? post.authorName,
+                            ),
                     ),
                   ),
                 ),
@@ -216,18 +225,35 @@ class CommunityPostCard extends StatelessWidget {
             ),
           ),
 
-          // Full-width rounded post photograph
-          if (post.imageAsset != null) ...[
+          // Full-width rounded post photograph (device upload or bundled asset)
+          if (post.hasImage) ...[
             const SizedBox(height: AppSpacing.xs),
             GestureDetector(
               onTap: () => _openImagePreview(context),
               child: AspectRatio(
                 aspectRatio: 16 / 10,
-                child: EcoImage(
-                  source: post.imageAsset!,
-                  semanticLabel: post.title ?? '${post.authorName} post photo',
-                  fallbackIcon: post.type.icon,
-                ),
+                child: post.imageBytes != null
+                    ? Image.memory(
+                        post.imageBytes!,
+                        fit: BoxFit.cover,
+                        semanticLabel:
+                            post.title ?? '${post.authorName} post photo',
+                        errorBuilder: (context, _, _) => Container(
+                          color: eco.sageSurface,
+                          alignment: Alignment.center,
+                          child: Icon(
+                            post.type.icon,
+                            color: colorScheme.primary,
+                            size: 36,
+                          ),
+                        ),
+                      )
+                    : EcoImage(
+                        source: post.imageAsset!,
+                        semanticLabel:
+                            post.title ?? '${post.authorName} post photo',
+                        fallbackIcon: post.type.icon,
+                      ),
               ),
             ),
           ],

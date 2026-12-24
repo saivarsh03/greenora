@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 /// Classification for items displayed in the Greenora Community social feed.
@@ -55,6 +57,8 @@ final class CommunityPost {
     this.isVerified = false,
     this.title,
     this.imageAsset,
+    this.imageBytes,
+    this.imageName,
     this.tags = const [],
     this.isLiked = false,
     this.isBookmarked = false,
@@ -71,6 +75,8 @@ final class CommunityPost {
   final String? title;
   final String body;
   final String? imageAsset;
+  final Uint8List? imageBytes;
+  final String? imageName;
   final String dateLabel;
   final int likeCount;
   final List<CommunityComment> comments;
@@ -79,6 +85,8 @@ final class CommunityPost {
   final bool isBookmarked;
 
   String get authorInitials => _initialsFrom(authorName);
+
+  bool get hasImage => imageBytes != null || imageAsset != null;
 
   int get commentCount => comments.length;
 
@@ -100,6 +108,8 @@ final class CommunityPost {
       title: title,
       body: body,
       imageAsset: imageAsset,
+      imageBytes: imageBytes,
+      imageName: imageName,
       dateLabel: dateLabel,
       likeCount: likeCount ?? this.likeCount,
       comments: comments ?? this.comments,
