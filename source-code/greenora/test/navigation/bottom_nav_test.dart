@@ -95,12 +95,20 @@ void main() {
       // Like first post on Community.
       await tester.tap(navTab('Community'));
       await tester.pumpAndSettle();
-      final likeBtn = find.byTooltip('Like post').first;
-      await tester.ensureVisible(likeBtn);
+      final likeBtn = find.text('Like').first;
+      final communityScroll = find.descendant(
+        of: find.byType(Scaffold).last,
+        matching: find.byType(Scrollable),
+      ).first;
+      await tester.scrollUntilVisible(
+        likeBtn,
+        240,
+        scrollable: communityScroll,
+      );
       await tester.pumpAndSettle();
       await tester.tap(likeBtn);
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
+      expect(find.text('Liked'), findsOneWidget);
 
       // Bookmark first guide on Learn.
       await tester.tap(navTab('Learn'));
@@ -123,7 +131,7 @@ void main() {
 
       await tester.tap(navTab('Community'));
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
+      expect(find.text('Liked'), findsOneWidget);
 
       await tester.tap(navTab('Learn'));
       await tester.pumpAndSettle();

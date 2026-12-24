@@ -1,0 +1,181 @@
+import '../../core/constants/app_assets.dart';
+import '../models/community_post.dart';
+
+/// Curated offline feed of gardening posts, announcements, and experiences.
+final class CommunitySeedData {
+  const CommunitySeedData._();
+
+  static const List<CommunityPost> initialPosts = [
+    CommunityPost(
+      id: 'post-planting-drive',
+      authorName: 'Arjun Patel',
+      authorRole: 'Community Lead',
+      avatarColorValue: 0xFF1E4D35,
+      isVerified: true,
+      gardenLocation: 'Meadowbrook Commons',
+      type: CommunityPostType.post,
+      body:
+          'Over 25 neighbors joined our Saturday corridor restoration morning and planted native saplings together. Hot herbal tea and fresh mulch made it our favorite weekend yet!',
+      imageAsset: AppAssets.communityActivity,
+      dateLabel: '2 hours ago • Dec 24',
+      likeCount: 42,
+      tags: ['PlantingDrive', 'NativeTrees', 'Volunteers'],
+      comments: [
+        CommunityComment(
+          id: 'c-1',
+          authorName: 'Maya Lin',
+          authorRole: 'Oakridge Grower',
+          avatarColorValue: 0xFF5F8D60,
+          isVerified: true,
+          body: 'Such a warm morning! Count me in for next weekend’s watering shift.',
+          dateLabel: '1h ago',
+        ),
+        CommunityComment(
+          id: 'c-2',
+          authorName: 'Sofia Alvarez',
+          authorRole: 'Member',
+          avatarColorValue: 0xFF8C6D46,
+          body: 'The new cedar mulch smells amazing along the walking path.',
+          dateLabel: '45m ago',
+        ),
+      ],
+    ),
+    CommunityPost(
+      id: 'ann-watering-schedule',
+      authorName: 'Greenora Stewards',
+      authorRole: 'Official Announcement',
+      avatarColorValue: 0xFF2A6F8E,
+      isVerified: true,
+      gardenLocation: 'All Local Gardens',
+      type: CommunityPostType.announcement,
+      title: 'Updated Morning Watering & Compost Pickup Hours',
+      body:
+          'Starting Monday, automated drip lines run from 6:00 AM – 7:15 AM to conserve water. Batch #14 of finished organic compost is ready for free pickup at Meadowbrook Bin B every Wed–Sun.',
+      imageAsset: AppAssets.gardenComposting,
+      dateLabel: '5 hours ago • Dec 24',
+      likeCount: 68,
+      tags: ['Announcement', 'WaterSaving', 'Compost'],
+      comments: [
+        CommunityComment(
+          id: 'c-3',
+          authorName: 'Daniel Cho',
+          authorRole: 'Terrace Lead',
+          avatarColorValue: 0xFF4C6C4F,
+          body: 'Thanks for the heads-up — I’ll pick up two buckets for the rooftop herbs.',
+          dateLabel: '3h ago',
+        ),
+      ],
+    ),
+    CommunityPost(
+      id: 'exp-organic-harvest',
+      authorName: 'Maya Lin',
+      authorRole: 'Organic Grower',
+      avatarColorValue: 0xFF5F8D60,
+      isVerified: true,
+      gardenLocation: 'Oakridge Organic Harvest Beds',
+      type: CommunityPostType.experience,
+      title: 'My first pesticide-free tomato & zucchini season',
+      body:
+          'Three months ago I started with one raised bed and zero experience. Companion-planting basil and marigolds kept pests away naturally, and today’s basket is our biggest harvest yet!',
+      imageAsset: AppAssets.gardenVegetables,
+      dateLabel: 'Yesterday • Dec 23',
+      likeCount: 95,
+      tags: ['HarvestStory', 'OrganicGardening', 'Beginners'],
+      comments: [
+        CommunityComment(
+          id: 'c-4',
+          authorName: 'Elena Brooks',
+          authorRole: 'Lead Botanist',
+          avatarColorValue: 0xFF7B5B9A,
+          isVerified: true,
+          body: 'Those heirloom tomatoes look incredible! Companion planting really works.',
+          dateLabel: '18h ago',
+        ),
+        CommunityComment(
+          id: 'c-5',
+          authorName: 'Rohan Mehta',
+          authorRole: 'Member',
+          avatarColorValue: 0xFFC59648,
+          body: 'Did you use homemade compost or starter potting mix for the basil?',
+          dateLabel: '12h ago',
+        ),
+        CommunityComment(
+          id: 'c-6',
+          authorName: 'Maya Lin',
+          authorRole: 'Organic Grower',
+          avatarColorValue: 0xFF5F8D60,
+          isVerified: true,
+          body: 'Half cured compost from Bin B and half coco coir — kept moisture evenly!',
+          dateLabel: '10h ago',
+        ),
+      ],
+    ),
+    CommunityPost(
+      id: 'post-lavender-blooms',
+      authorName: 'Elena Brooks',
+      authorRole: 'Lead Botanist',
+      avatarColorValue: 0xFF7B5B9A,
+      isVerified: true,
+      gardenLocation: 'Pollinator Lavender Meadow',
+      type: CommunityPostType.post,
+      body:
+          'Morning sunlight over the lavender border today. Switching to deep watering twice a week instead of daily misting doubled our blooms and welcomed dozens of bees.',
+      imageAsset: AppAssets.gardenFlowers,
+      dateLabel: 'Dec 22, 2026',
+      likeCount: 74,
+      tags: ['Pollinators', 'Lavender', 'WaterWise'],
+      comments: [
+        CommunityComment(
+          id: 'c-7',
+          authorName: 'Clara Rivera',
+          authorRole: 'Floral Lead',
+          avatarColorValue: 0xFF9C5C74,
+          body: 'Saving clippings for Friday’s lavender bundle workshop!',
+          dateLabel: '1d ago',
+        ),
+      ],
+    ),
+    CommunityPost(
+      id: 'exp-seedling-journal',
+      authorName: 'Samir Rao',
+      authorRole: 'Nursery Lead',
+      avatarColorValue: 0xFFC59648,
+      gardenLocation: 'Sunrise Seedling Collective',
+      type: CommunityPostType.experience,
+      title: 'Lesson learned: why patience beats overwatering seedlings',
+      body:
+          'I used to lose half my starter trays to damp soil. Waiting until the top layer felt slightly dry and adding airy morning light boosted our sprouting rate from 45% to nearly 90%.',
+      imageAsset: AppAssets.gardenPlanting,
+      dateLabel: 'Dec 20, 2026',
+      likeCount: 53,
+      tags: ['Seedlings', 'Tips', 'FirstGarden'],
+      comments: [],
+    ),
+    CommunityPost(
+      id: 'ann-seed-swap',
+      authorName: 'Nadia Hassan',
+      authorRole: 'Community Host',
+      avatarColorValue: 0xFF2E6A4A,
+      isVerified: true,
+      gardenLocation: 'Fernwood Glasshouse',
+      type: CommunityPostType.announcement,
+      title: 'Winter Herb Seed Swap — Bring a Packet, Take a Packet',
+      body:
+          'Join us Sunday at 10:30 AM inside the glasshouse. We’ll have labeled envelopes for rosemary, thyme, mint, and coriander, plus friendly soil-mixing demos for newcomers.',
+      imageAsset: AppAssets.gardenBotanical,
+      dateLabel: 'Dec 18, 2026',
+      likeCount: 61,
+      tags: ['SeedSwap', 'Workshop', 'SundayEvent'],
+      comments: [
+        CommunityComment(
+          id: 'c-8',
+          authorName: 'Priya Menon',
+          authorRole: 'Member',
+          avatarColorValue: 0xFF4F7A6D,
+          body: 'Bringing extra lemon basil and marigold seeds from my balcony!',
+          dateLabel: '3d ago',
+        ),
+      ],
+    ),
+  ];
+}
