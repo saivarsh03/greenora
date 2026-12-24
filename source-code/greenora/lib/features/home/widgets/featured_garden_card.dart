@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/theme.dart';
+import '../../../core/widgets/eco_image.dart';
 import '../../../data/models/garden_dashboard_models.dart';
 
 /// Editorial rounded card showcasing a featured community or botanical garden.
@@ -36,20 +37,11 @@ class FeaturedGardenCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.asset(
-                    garden.imageAsset,
+                  EcoImage(
+                    source: garden.imageAsset,
                     fit: BoxFit.cover,
                     semanticLabel: garden.name,
-                    errorBuilder: (context, _, _) {
-                      return Container(
-                        color: eco.sageSurface,
-                        child: Icon(
-                          Icons.park_outlined,
-                          size: AppSpacing.iconXl,
-                          color: colorScheme.primary,
-                        ),
-                      );
-                    },
+                    fallbackIcon: Icons.park_outlined,
                   ),
                   const DecoratedBox(
                     decoration: BoxDecoration(

@@ -85,19 +85,25 @@ void main() {
       await tester.tap(find.widgetWithText(FilterChip, 'Nurseries'));
       await tester.pumpAndSettle();
       expect(find.text('Fernwood Plant Nursery'), findsOneWidget);
-      expect(find.text('Bamboo Home Essentials'), findsNothing);
+      expect(find.text('Oakridge Organic Harvest Beds'), findsNothing);
 
       // Like first post on Community.
       await tester.tap(find.text('Community'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Like post').first);
+      final likeBtn = find.byTooltip('Like post').first;
+      await tester.ensureVisible(likeBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(likeBtn);
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
 
       // Bookmark first guide on Learn.
       await tester.tap(find.text('Learn'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Bookmark guide').first);
+      final bookmarkBtn = find.byTooltip('Bookmark guide').first;
+      await tester.ensureVisible(bookmarkBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(bookmarkBtn);
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.bookmark_rounded), findsOneWidget);
 
@@ -108,7 +114,7 @@ void main() {
       await tester.tap(find.text('Explore'));
       await tester.pumpAndSettle();
       expect(find.text('Fernwood Plant Nursery'), findsOneWidget);
-      expect(find.text('Bamboo Home Essentials'), findsNothing);
+      expect(find.text('Oakridge Organic Harvest Beds'), findsNothing);
 
       await tester.tap(find.text('Community'));
       await tester.pumpAndSettle();

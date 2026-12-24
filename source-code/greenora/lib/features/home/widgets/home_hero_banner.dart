@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/theme.dart';
+import '../../../core/widgets/eco_image.dart';
 
 /// Slide content shown in the Home gardening hero banner.
 final class HeroSlide {
@@ -66,31 +67,11 @@ class _HomeHeroBannerState extends State<HomeHeroBanner> {
                 return Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.asset(
-                      slide.imageAsset,
+                    EcoImage(
+                      source: slide.imageAsset,
                       fit: BoxFit.cover,
                       semanticLabel: slide.title,
-                      errorBuilder: (context, _, _) {
-                        return const DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                AppColors.primary,
-                                AppColors.sageDark,
-                              ],
-                            ),
-                          ),
-                          child: Center(
-                            child: Icon(
-                              Icons.yard_rounded,
-                              size: 64,
-                              color: AppColors.cream,
-                            ),
-                          ),
-                        );
-                      },
+                      fallbackIcon: Icons.yard_rounded,
                     ),
                     // Deep forest gradient scrim ensures crisp cream/white legibility.
                     const DecoratedBox(

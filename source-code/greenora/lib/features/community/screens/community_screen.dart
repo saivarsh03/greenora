@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/theme.dart';
+import '../../../core/constants/app_assets.dart';
+import '../../../core/widgets/eco_image.dart';
 
 /// Community screen — Tab 3 of the primary navigation shell.
 ///
-/// Preserves liked posts across bottom navigation switches.
+/// Highlights local gardening stories and volunteer activities with photos
+/// while preserving liked posts across bottom navigation switches.
 class CommunityScreen extends StatefulWidget {
   const CommunityScreen({super.key});
 
@@ -13,25 +16,43 @@ class CommunityScreen extends StatefulWidget {
 }
 
 class _CommunityScreenState extends State<CommunityScreen> {
-  static const List<({String id, String author, String topic, String excerpt})>
+  static const List<
+    ({
+      String id,
+      String author,
+      String topic,
+      String excerpt,
+      String imageAsset,
+      IconData fallbackIcon,
+    })
+  >
   _posts = [
     (
       id: 'post-1',
-      author: 'Maya Lin',
-      topic: 'Zero-Waste Kitchen',
-      excerpt: 'Switched to cloth produce bags and cut 14 plastic bags this month.',
+      author: 'Arjun Patel',
+      topic: 'Weekend Planting Drive',
+      excerpt:
+          'Over 25 neighbors joined our corridor restoration morning and planted native saplings together.',
+      imageAsset: AppAssets.communityActivity,
+      fallbackIcon: Icons.groups_outlined,
     ),
     (
       id: 'post-2',
-      author: 'Arjun Patel',
-      topic: 'Weekend Cleanup',
-      excerpt: 'Our neighborhood park drive collected 28 kg of recyclables!',
+      author: 'Maya Lin',
+      topic: 'Organic Harvest',
+      excerpt:
+          'Picked ripe heirloom tomatoes, basil, and zucchini from raised beds — zero pesticides all season.',
+      imageAsset: AppAssets.gardenVegetables,
+      fallbackIcon: Icons.eco_outlined,
     ),
     (
       id: 'post-3',
       author: 'Elena Brooks',
-      topic: 'Balcony Herbs',
-      excerpt: 'Mint, basil, and rosemary thriving in reused terracotta pots.',
+      topic: 'Pollinator Blooms',
+      excerpt:
+          'Lavender beds are buzzing with bees every morning after switching to organic compost mulch.',
+      imageAsset: AppAssets.gardenFlowers,
+      fallbackIcon: Icons.local_florist_outlined,
     ),
   ];
 
@@ -52,67 +73,96 @@ class _CommunityScreenState extends State<CommunityScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Community')),
-      body: ListView(
-        padding: AppSpacing.pageInsets,
-        children: [
-          Text(
-            'Stories, swaps, and local green initiatives',
-            style: textTheme.bodyMedium,
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: AppSpacing.maxContentWidth,
           ),
-          const SizedBox(height: AppSpacing.md),
-          for (final post in _posts) ...[
-            Card(
-              child: Padding(
-                padding: AppSpacing.cardInsets,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        CircleAvatar(
-                          backgroundColor: colorScheme.secondaryContainer,
-                          child: Text(
-                            post.author[0],
-                            style: textTheme.titleSmall?.copyWith(
-                              color: colorScheme.primary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(post.author, style: textTheme.titleMedium),
-                              Text(post.topic, style: textTheme.labelMedium),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: _likedIds.contains(post.id)
-                              ? 'Unlike post'
-                              : 'Like post',
-                          onPressed: () => _toggleLike(post.id),
-                          icon: Icon(
-                            _likedIds.contains(post.id)
-                                ? Icons.favorite_rounded
-                                : Icons.favorite_outline_rounded,
-                            color: _likedIds.contains(post.id)
-                                ? colorScheme.primary
-                                : colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(post.excerpt, style: textTheme.bodyLarge),
-                  ],
-                ),
+          child: ListView(
+            padding: AppSpacing.pageInsets,
+            children: [
+              Text(
+                'Stories, swaps, and local green initiatives',
+                style: textTheme.bodyMedium,
               ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-        ],
+              const SizedBox(height: AppSpacing.md),
+              for (final post in _posts) ...[
+                Card(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AspectRatio(
+                        aspectRatio: 16 / 9,
+                        child: EcoImage(
+                          source: post.imageAsset,
+                          semanticLabel: post.topic,
+                          fallbackIcon: post.fallbackIcon,
+                        ),
+                      ),
+                      Padding(
+                        padding: AppSpacing.cardInsets,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                CircleAvatar(
+                                  backgroundColor:
+                                      colorScheme.secondaryContainer,
+                                  child: Text(
+                                    post.author[0],
+                                    style: textTheme.titleSmall?.copyWith(
+                                      color: colorScheme.primary,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        post.author,
+                                        style: textTheme.titleMedium,
+                                      ),
+                                      Text(
+                                        post.topic,
+                                        style: textTheme.labelMedium,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: _likedIds.contains(post.id)
+                                      ? 'Unlike post'
+                                      : 'Like post',
+                                  onPressed: () => _toggleLike(post.id),
+                                  icon: Icon(
+                                    _likedIds.contains(post.id)
+                                        ? Icons.favorite_rounded
+                                        : Icons.favorite_outline_rounded,
+                                    color: _likedIds.contains(post.id)
+                                        ? colorScheme.primary
+                                        : colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(post.excerpt, style: textTheme.bodyLarge),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

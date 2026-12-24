@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/config/app_config.dart';
 import '../../../app/router/route_names.dart';
 import '../../../app/theme/theme.dart';
+import '../../../core/widgets/eco_image.dart';
 import '../../../data/datasources/home_seed_data.dart';
 import '../../../data/models/garden_dashboard_models.dart';
 import '../widgets/widgets.dart';
@@ -104,7 +105,6 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (sheetContext) {
         final textTheme = Theme.of(sheetContext).textTheme;
         final colorScheme = Theme.of(sheetContext).colorScheme;
-        final eco = sheetContext.ecoColors;
         final isFav = _favoriteGardenIds.contains(garden.id);
 
         return SafeArea(
@@ -119,22 +119,13 @@ class _HomeScreenState extends State<HomeScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ClipRRect(
-                  borderRadius: AppSpacing.borderRadiusLg,
-                  child: AspectRatio(
-                    aspectRatio: 16 / 9,
-                    child: Image.asset(
-                      garden.imageAsset,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, _, _) => Container(
-                        color: eco.sageSurface,
-                        child: Icon(
-                          Icons.park_outlined,
-                          size: 48,
-                          color: colorScheme.primary,
-                        ),
-                      ),
-                    ),
+                AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: EcoImage(
+                    source: garden.imageAsset,
+                    borderRadius: AppSpacing.borderRadiusLg,
+                    semanticLabel: garden.name,
+                    fallbackIcon: Icons.park_outlined,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
