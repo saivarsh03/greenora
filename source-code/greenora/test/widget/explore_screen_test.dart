@@ -3,7 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:greenora/app/app.dart';
 import 'package:greenora/app/router/app_router.dart';
 import 'package:greenora/app/theme/theme.dart';
+import 'package:greenora/features/explore/providers/map_providers.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../helpers/fake_map_services.dart';
 
 void main() {
   Future<void> openExplore(WidgetTester tester) async {
@@ -97,7 +100,14 @@ void main() {
     testWidgets('opens Garden Details and allows joining garden', (
       tester,
     ) async {
-      await tester.pumpWidget(const ProviderScope(child: GreenoraApp()));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            mapTileProviderProvider.overrideWithValue(FakeTileProvider()),
+          ],
+          child: const GreenoraApp(),
+        ),
+      );
       await tester.pumpAndSettle();
       await openExplore(tester);
 

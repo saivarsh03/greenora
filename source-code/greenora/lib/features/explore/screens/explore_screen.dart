@@ -128,6 +128,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         title: const Text('Explore Gardens'),
         actions: [
           IconButton(
+            tooltip: 'Open garden map',
+            onPressed: () => context.pushNamed(RouteNames.gardenMap),
+            icon: const Icon(Icons.map_outlined),
+          ),
+          IconButton(
             tooltip: 'Sort gardens',
             onPressed: _showSortSheet,
             icon: const Icon(Icons.sort_rounded),

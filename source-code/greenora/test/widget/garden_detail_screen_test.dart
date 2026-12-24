@@ -1,12 +1,19 @@
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:greenora/app/theme/theme.dart';
+import 'package:greenora/features/explore/providers/map_providers.dart';
 import 'package:greenora/features/explore/screens/garden_detail_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/fake_map_services.dart';
+
 void main() {
-  Widget buildScreen({String gardenId = 'garden-oakridge', Size? size}) {
+  Widget buildScreen({String gardenId = 'garden-oakridge'}) {
     return ProviderScope(
+      overrides: [
+        mapTileProviderProvider.overrideWithValue(FakeTileProvider()),
+      ],
       child: MaterialApp(
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
@@ -49,6 +56,8 @@ void main() {
           expect(find.text(heading), findsOneWidget);
         }
 
+        expect(find.byType(FlutterMap), findsOneWidget);
+        expect(find.text('Sample location'), findsOneWidget);
         expect(find.text('Raised Beds'), findsOneWidget);
         expect(find.text('Organic Harvest Mornings'), findsOneWidget);
       },

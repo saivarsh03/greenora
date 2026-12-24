@@ -1,12 +1,19 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/router/route_names.dart';
 import '../../../app/theme/theme.dart';
 import '../../../data/models/garden.dart';
+import '../providers/map_providers.dart';
 
-/// Offline-safe interactive styled map preview card with pin marker, address,
-/// coordinates, and a working "Get Directions" action sheet.
-class GardenMapPreviewCard extends StatelessWidget {
+/// Interactive OpenStreetMap preview card embedded in Garden Details, showing
+/// clearly labelled sample coordinates, an "Open Map" action, and a working
+/// "Get Directions" bottom sheet.
+class GardenMapPreviewCard extends ConsumerWidget {
   const GardenMapPreviewCard({
     required this.garden,
     super.key,
@@ -37,7 +44,10 @@ class GardenMapPreviewCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Directions to ${garden.name}', style: textTheme.headlineSmall),
+                Text(
+                  'Directions to ${garden.name}',
+                  style: textTheme.headlineSmall,
+                ),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(garden.address, style: textTheme.bodyMedium),
                 const SizedBox(height: AppSpacing.md),
@@ -98,7 +108,7 @@ class GardenMapPreviewCard extends StatelessWidget {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.my_location_rounded),
-                  title: const Text('GPS Coordinates'),
+                  title: const Text('Sample GPS Coordinates'),
                   subtitle: Text(garden.coordinatesLabel),
                   trailing: TextButton(
                     onPressed: () {
@@ -149,72 +159,113 @@ class GardenMapPreviewCard extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tileProvider = ref.watch(mapTileProviderProvider);
+    final point = LatLng(garden.latitude, garden.longitude);
 
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            height: 170,
+            height: 190,
             width: double.infinity,
             child: Stack(
               fit: StackFit.expand,
               children: [
-                CustomPaint(
-                  painter: _BotanicalMapPainter(isDark: isDark),
-                ),
-                Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: colorScheme.primary,
-                          shape: BoxShape.circle,
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x33000000),
-                              blurRadius: 10,
-                              offset: Offset(0, 4),
+                FlutterMap(
+                  options: MapOptions(
+                    initialCenter: point,
+                    initialZoom: 14.5,
+                    interactionOptions: const InteractionOptions(
+                      flags: InteractiveFlag.none,
+                    ),
+                  ),
+                  children: [
+                    TileLayer(
+                      urlTemplate:
+                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      userAgentPackageName: 'com.greenora.greenora',
+                      tileProvider: tileProvider,
+                    ),
+                    MarkerLayer(
+                      markers: [
+                        Marker(
+                          point: point,
+                          width: 44,
+                          height: 44,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: colorScheme.primary,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.white,
+                                width: 3,
+                              ),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x44000000),
+                                  blurRadius: 8,
+                                  offset: Offset(0, 3),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                        child: Icon(
-                          garden.category.icon,
-                          color: colorScheme.onPrimary,
-                          size: 22,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: (isDark
-                                  ? AppColors.surfaceDark
-                                  : AppColors.white)
-                              .withValues(alpha: 0.94),
-                          borderRadius: AppSpacing.borderRadiusPill,
-                        ),
-                        child: Text(
-                          garden.location,
-                          style: textTheme.labelSmall?.copyWith(
-                            color: colorScheme.onSurface,
+                            child: Icon(
+                              garden.category.icon,
+                              color: colorScheme.onPrimary,
+                              size: 20,
+                            ),
                           ),
                         ),
+                      ],
+                    ),
+                  ],
+                ),
+                Positioned(
+                  left: AppSpacing.xs,
+                  bottom: AppSpacing.xs,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surface.withValues(alpha: 0.9),
+                      borderRadius: AppSpacing.borderRadiusPill,
+                    ),
+                    child: Text(
+                      '© OpenStreetMap',
+                      style: textTheme.labelSmall?.copyWith(
+                        fontSize: 10,
+                        color: colorScheme.onSurface,
                       ),
-                    ],
+                    ),
                   ),
                 ),
                 Positioned(
-                  right: AppSpacing.sm,
+                  top: AppSpacing.xs,
+                  left: AppSpacing.xs,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs + 2,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surface.withValues(alpha: 0.92),
+                      borderRadius: AppSpacing.borderRadiusPill,
+                    ),
+                    child: Text(
+                      'Sample location',
+                      style: textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: AppSpacing.xs,
                   bottom: AppSpacing.xs,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -222,7 +273,7 @@ class GardenMapPreviewCard extends StatelessWidget {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryDark.withValues(alpha: 0.78),
+                      color: AppColors.primaryDark.withValues(alpha: 0.8),
                       borderRadius: AppSpacing.borderRadiusPill,
                     ),
                     child: Text(
@@ -244,17 +295,37 @@ class GardenMapPreviewCard extends StatelessWidget {
                 Text(garden.address, style: textTheme.titleMedium),
                 const SizedBox(height: 2),
                 Text(
-                  '${garden.distanceLabel} away • Offline preview',
+                  '${garden.distanceLabel} away • OpenStreetMap preview',
                   style: textTheme.bodySmall,
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () => _showDirectionsSheet(context),
-                    icon: const Icon(Icons.directions_rounded),
-                    label: const Text('Get Directions'),
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => context.pushNamed(
+                          RouteNames.gardenMap,
+                          queryParameters: {'gardenId': garden.id},
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 44),
+                        ),
+                        icon: const Icon(Icons.map_outlined, size: 18),
+                        label: const Text('Full Map'),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () => _showDirectionsSheet(context),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 44),
+                        ),
+                        icon: const Icon(Icons.directions_rounded, size: 18),
+                        label: const Text('Get Directions'),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -263,91 +334,4 @@ class GardenMapPreviewCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _BotanicalMapPainter extends CustomPainter {
-  const _BotanicalMapPainter({required this.isDark});
-
-  final bool isDark;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bg = Paint()
-      ..color = isDark ? const Color(0xFF1A2820) : const Color(0xFFEDE7DA);
-    canvas.drawRect(Offset.zero & size, bg);
-
-    // Soft park blocks
-    final parkPaint = Paint()
-      ..color = isDark ? const Color(0xFF233A2C) : const Color(0xFFD3E3D1);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(size.width * 0.06, size.height * 0.1, size.width * 0.28, size.height * 0.34),
-        const Radius.circular(14),
-      ),
-      parkPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(size.width * 0.62, size.height * 0.44, size.width * 0.32, size.height * 0.42),
-        const Radius.circular(16),
-      ),
-      parkPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(size.width * 0.36, size.height * 0.16, size.width * 0.28, size.height * 0.5),
-        const Radius.circular(20),
-      ),
-      parkPaint,
-    );
-
-    // Winding cream/white roads
-    final roadPaint = Paint()
-      ..color = isDark ? const Color(0xFF2E4035) : const Color(0xFFFFFFFF)
-      ..strokeWidth = 7
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
-    final hRoad = Path()
-      ..moveTo(0, size.height * 0.68)
-      ..quadraticBezierTo(
-        size.width * 0.45,
-        size.height * 0.56,
-        size.width,
-        size.height * 0.72,
-      );
-    canvas.drawPath(hRoad, roadPaint);
-
-    final vRoad = Path()
-      ..moveTo(size.width * 0.32, 0)
-      ..lineTo(size.width * 0.36, size.height);
-    canvas.drawPath(vRoad, roadPaint);
-
-    final dRoad = Path()
-      ..moveTo(size.width * 0.68, 0)
-      ..lineTo(size.width * 0.58, size.height);
-    canvas.drawPath(dRoad, roadPaint..strokeWidth = 4.5);
-
-    // Subtle stream curve
-    final waterPaint = Paint()
-      ..color = isDark ? const Color(0xFF1F4756) : const Color(0xFFBDD8E4)
-      ..strokeWidth = 8
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-    final stream = Path()
-      ..moveTo(0, size.height * 0.34)
-      ..cubicTo(
-        size.width * 0.25,
-        size.height * 0.18,
-        size.width * 0.6,
-        size.height * 0.42,
-        size.width,
-        size.height * 0.2,
-      );
-    canvas.drawPath(stream, waterPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _BotanicalMapPainter oldDelegate) =>
-      oldDelegate.isDark != isDark;
 }
