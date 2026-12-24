@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +13,13 @@ enum CommunityPostType {
 
   final String label;
   final IconData icon;
+
+  static CommunityPostType fromName(String? raw) {
+    for (final value in CommunityPostType.values) {
+      if (value.name == raw) return value;
+    }
+    return CommunityPostType.post;
+  }
 }
 
 /// Immutable comment attached to a [CommunityPost].
@@ -37,6 +45,30 @@ final class CommunityComment {
   final bool isVerified;
 
   String get authorInitials => _initialsFrom(authorName);
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'authorName': authorName,
+    'authorRole': authorRole,
+    'avatarColorValue': avatarColorValue,
+    'body': body,
+    'dateLabel': dateLabel,
+    'authorAvatarSource': authorAvatarSource,
+    'isVerified': isVerified,
+  };
+
+  factory CommunityComment.fromJson(Map<String, Object?> json) {
+    return CommunityComment(
+      id: (json['id'] as String?) ?? '',
+      authorName: (json['authorName'] as String?) ?? 'Member',
+      authorRole: (json['authorRole'] as String?) ?? 'Greenora Member',
+      avatarColorValue: (json['avatarColorValue'] as int?) ?? 0xFF1E4D35,
+      body: (json['body'] as String?) ?? '',
+      dateLabel: (json['dateLabel'] as String?) ?? 'Just now',
+      authorAvatarSource: json['authorAvatarSource'] as String?,
+      isVerified: (json['isVerified'] as bool?) ?? false,
+    );
+  }
 }
 
 /// Immutable social-feed entry supporting gardening posts, announcements,
@@ -63,6 +95,9 @@ final class CommunityPost {
     this.isLiked = false,
     this.isBookmarked = false,
   });
+
+  /// Maximum encoded image byte length persisted directly in key-value storage.
+  static const int maxPersistedImageBytes = 1500000;
 
   final String id;
   final String authorName;
@@ -116,6 +151,79 @@ final class CommunityPost {
       tags: tags,
       isLiked: isLiked ?? this.isLiked,
       isBookmarked: isBookmarked ?? this.isBookmarked,
+    );
+  }
+
+  Map<String, Object?> toJson() {
+    final persistBytes =
+        imageBytes != null && imageBytes!.length <= maxPersistedImageBytes
+        ? base64Encode(imageBytes!)
+        : null;
+
+    return {
+      'id': id,
+      'authorName': authorName,
+      'authorRole': authorRole,
+      'avatarColorValue': avatarColorValue,
+      'authorAvatarSource': authorAvatarSource,
+      'isVerified': isVerified,
+      'gardenLocation': gardenLocation,
+      'type': type.name,
+      'title': title,
+      'body': body,
+      'imageAsset': imageAsset,
+      'imageBytesBase64': persistBytes,
+      'imageName': imageName,
+      'dateLabel': dateLabel,
+      'likeCount': likeCount,
+      'tags': tags,
+      'comments': [for (final comment in comments) comment.toJson()],
+    };
+  }
+
+  factory CommunityPost.fromJson(Map<String, Object?> json) {
+    final rawBytes = json['imageBytesBase64'] as String?;
+    Uint8List? decodedBytes;
+    if (rawBytes != null && rawBytes.isNotEmpty) {
+      try {
+        decodedBytes = base64Decode(rawBytes);
+      } catch (_) {
+        decodedBytes = null;
+      }
+    }
+
+    final rawTags = json['tags'];
+    final tags = rawTags is List
+        ? rawTags.whereType<String>().toList()
+        : const <String>[];
+
+    final rawComments = json['comments'];
+    final comments = rawComments is List
+        ? rawComments
+              .whereType<Map<String, Object?>>()
+              .map(CommunityComment.fromJson)
+              .toList()
+        : const <CommunityComment>[];
+
+    return CommunityPost(
+      id: (json['id'] as String?) ?? '',
+      authorName: (json['authorName'] as String?) ?? 'Greenora Member',
+      authorRole: (json['authorRole'] as String?) ?? 'Eco Explorer',
+      avatarColorValue: (json['avatarColorValue'] as int?) ?? 0xFF1E4D35,
+      authorAvatarSource: json['authorAvatarSource'] as String?,
+      isVerified: (json['isVerified'] as bool?) ?? false,
+      gardenLocation:
+          (json['gardenLocation'] as String?) ?? 'Your Neighborhood Garden',
+      type: CommunityPostType.fromName(json['type'] as String?),
+      title: json['title'] as String?,
+      body: (json['body'] as String?) ?? '',
+      imageAsset: json['imageAsset'] as String?,
+      imageBytes: decodedBytes,
+      imageName: json['imageName'] as String?,
+      dateLabel: (json['dateLabel'] as String?) ?? 'Just now',
+      likeCount: (json['likeCount'] as int?) ?? 0,
+      tags: tags,
+      comments: comments,
     );
   }
 }

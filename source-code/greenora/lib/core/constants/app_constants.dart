@@ -9,4 +9,8 @@ final class AppConstants {
   static const String keyOnboardingComplete = 'onboarding_complete';
   static const String keyThemeMode = 'theme_mode';
   static const String keyAuthToken = 'auth_token';
+  static const String keyCommunityLikedIds = 'community_liked_ids';
+  static const String keyCommunityBookmarkedIds = 'community_bookmarked_ids';
+  static const String keyCommunityUserComments = 'community_user_comments';
+  static const String keyCommunityUserPosts = 'community_user_posts';
 }

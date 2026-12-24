@@ -1,9 +1,10 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/datasources/community_seed_data.dart';
 import '../../../data/models/community_post.dart';
+import '../../../data/repositories/community_repository.dart';
 
 /// Filter options for the Community social feed.
 enum CommunityFilter {
@@ -18,32 +19,60 @@ enum CommunityFilter {
   final String label;
 }
 
-/// Manages the local Community feed state: likes, bookmarks, comments, and new posts.
+/// Manages Community feed state with automatic local persistence for likes,
+/// unlikes, bookmarks, comments, and newly created posts.
 class CommunityFeedNotifier extends Notifier<List<CommunityPost>> {
+  CommunityRepository get _repository => ref.read(communityRepositoryProvider);
+
   @override
-  List<CommunityPost> build() => CommunitySeedData.initialPosts;
+  List<CommunityPost> build() {
+    // Hydrate from persisted local storage immediately on startup.
+    return ref.watch(communityRepositoryProvider).loadFeed();
+  }
 
   void toggleLike(String postId) {
+    final likedIds = _repository.loadLikedIds();
+    final isNowLiked = !likedIds.contains(postId);
+    if (isNowLiked) {
+      likedIds.add(postId);
+    } else {
+      likedIds.remove(postId);
+    }
+
     state = [
       for (final post in state)
         if (post.id == postId)
           post.copyWith(
-            isLiked: !post.isLiked,
-            likeCount: post.isLiked ? post.likeCount - 1 : post.likeCount + 1,
+            isLiked: isNowLiked,
+            likeCount: isNowLiked
+                ? post.likeCount + 1
+                : (post.likeCount > 0 ? post.likeCount - 1 : 0),
           )
         else
           post,
     ];
+
+    unawaited(_repository.saveLikedIds(likedIds));
   }
 
   void toggleBookmark(String postId) {
+    final bookmarkedIds = _repository.loadBookmarkedIds();
+    final isNowBookmarked = !bookmarkedIds.contains(postId);
+    if (isNowBookmarked) {
+      bookmarkedIds.add(postId);
+    } else {
+      bookmarkedIds.remove(postId);
+    }
+
     state = [
       for (final post in state)
         if (post.id == postId)
-          post.copyWith(isBookmarked: !post.isBookmarked)
+          post.copyWith(isBookmarked: isNowBookmarked)
         else
           post,
     ];
+
+    unawaited(_repository.saveBookmarkedIds(bookmarkedIds));
   }
 
   void addComment({
@@ -70,6 +99,8 @@ class CommunityFeedNotifier extends Notifier<List<CommunityPost>> {
         else
           post,
     ];
+
+    unawaited(_repository.appendUserComment(postId, comment));
   }
 
   void createPost({
@@ -103,6 +134,7 @@ class CommunityFeedNotifier extends Notifier<List<CommunityPost>> {
     );
 
     state = [newPost, ...state];
+    unawaited(_repository.prependUserPost(newPost));
   }
 }
 
