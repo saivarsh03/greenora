@@ -1,18 +1,23 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/router/route_names.dart';
 import '../../../app/theme/theme.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/widgets/eco_image.dart';
+import '../../progress/providers/progress_providers.dart';
 
 /// Profile screen — Tab 5 of the primary navigation shell.
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
     final eco = context.ecoColors;
+    final progress = ref.watch(myProgressProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Profile')),
@@ -62,7 +67,7 @@ class ProfileScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(height: AppSpacing.xxs),
                                 Text(
-                                  'Eco Explorer • Guest mode',
+                                  'Eco Explorer • ${progress.overallPercentage}% overall progress',
                                   style: textTheme.bodyMedium,
                                 ),
                               ],
@@ -75,29 +80,51 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              const Card(
+              Card(
                 child: Column(
                   children: [
                     ListTile(
-                      leading: Icon(Icons.bookmark_outline_rounded),
-                      title: Text('Saved Guides'),
-                      trailing: Icon(Icons.chevron_right_rounded),
+                      leading: const Icon(Icons.insights_rounded),
+                      title: const Text('My Progress'),
+                      subtitle: Text(
+                        '${progress.completedTasks} tasks • ${progress.unlockedAchievements} badges',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.pushNamed(RouteNames.progress),
                     ),
-                    Divider(),
+                    const Divider(),
                     ListTile(
-                      leading: Icon(Icons.favorite_outline_rounded),
-                      title: Text('Favorite Eco Hubs'),
-                      trailing: Icon(Icons.chevron_right_rounded),
+                      leading: const Icon(Icons.event_available_rounded),
+                      title: const Text('Activities & Events'),
+                      subtitle: Text(
+                        '${progress.registeredActivities} registered',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.pushNamed(RouteNames.events),
                     ),
-                    Divider(),
+                    const Divider(),
                     ListTile(
+                      leading: const Icon(Icons.bookmark_outline_rounded),
+                      title: const Text('Saved Guides'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.go(RoutePaths.learn),
+                    ),
+                    const Divider(),
+                    ListTile(
+                      leading: const Icon(Icons.favorite_outline_rounded),
+                      title: const Text('Favorite Eco Hubs'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.go(RoutePaths.explore),
+                    ),
+                    const Divider(),
+                    const ListTile(
                       leading: Icon(Icons.palette_outlined),
                       title: Text('Appearance'),
                       subtitle: Text('System theme'),
                       trailing: Icon(Icons.chevron_right_rounded),
                     ),
-                    Divider(),
-                    ListTile(
+                    const Divider(),
+                    const ListTile(
                       leading: Icon(Icons.settings_outlined),
                       title: Text('Settings'),
                       trailing: Icon(Icons.chevron_right_rounded),

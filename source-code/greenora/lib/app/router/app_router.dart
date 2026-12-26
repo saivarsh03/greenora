@@ -11,6 +11,7 @@ import '../../features/explore/screens/garden_map_screen.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/learn/screens/learn_screen.dart';
 import '../../features/learn/screens/topic_detail_screen.dart';
+import '../../features/progress/screens/my_progress_screen.dart';
 import '../../features/profile/screens/profile_screen.dart';
 import 'route_names.dart';
 
@@ -92,6 +93,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: RoutePaths.progress,
+        name: RouteNames.progress,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const MyProgressScreen(),
       ),
       GoRoute(
         path: RoutePaths.events,
