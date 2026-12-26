@@ -550,7 +550,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               rsvpEventIds: _rsvpEventIds,
                               onRsvpToggle: _toggleRsvp,
                               onSeeAll: () =>
-                                  context.go(RoutePaths.community),
+                                  context.pushNamed(RouteNames.events),
                             ),
                           ),
                           const SizedBox(width: AppSpacing.lg),
@@ -571,7 +571,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           events: filteredEvents,
                           rsvpEventIds: _rsvpEventIds,
                           onRsvpToggle: _toggleRsvp,
-                          onSeeAll: () => context.go(RoutePaths.community),
+                          onSeeAll: () => context.pushNamed(RouteNames.events),
                         ),
                         const SizedBox(height: AppSpacing.sectionGap),
                       ],

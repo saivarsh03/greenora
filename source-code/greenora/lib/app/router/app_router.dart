@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/app_scaffold_shell.dart';
 import '../../features/community/screens/community_screen.dart';
+import '../../features/events/screens/events_screen.dart';
 import '../../features/explore/screens/explore_screen.dart';
 import '../../features/explore/screens/garden_detail_screen.dart';
 import '../../features/explore/screens/garden_map_screen.dart';
@@ -91,6 +92,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: RoutePaths.events,
+        name: RouteNames.events,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const EventsScreen(),
       ),
       GoRoute(
         path: RoutePaths.topicDetail,
