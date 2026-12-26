@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/theme.dart';
@@ -8,10 +9,11 @@ import '../../../data/models/activity_event.dart';
 import '../providers/events_providers.dart';
 import '../widgets/activity_event_card.dart';
 
-enum _EventSectionFilter { all, upcoming, completed }
+enum _EventSectionFilter { all, upcoming, registered, completed }
 
-/// Full-screen Activities & Events screen displaying gardening events with
-/// cover photos, dates, locations, descriptions, and Upcoming/Completed sections.
+/// Full-screen Activities & Events screen supporting browsing upcoming and
+/// completed events, registering locally, viewing registered events, and
+/// cancelling registration with a confirmation dialog.
 class EventsScreen extends ConsumerStatefulWidget {
   const EventsScreen({super.key});
 
@@ -23,19 +25,73 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
   _EventSectionFilter _sectionFilter = _EventSectionFilter.all;
   ActivityCategory? _selectedCategory;
 
-  void _toggleRsvp(ActivityEvent event) {
-    final isNowGoing = ref.read(eventRsvpProvider.notifier).toggle(event.id);
+  void _registerForEvent(ActivityEvent event) {
+    final added = ref
+        .read(eventRegistrationsProvider.notifier)
+        .register(event.id);
+    if (!added) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(
-            isNowGoing
-                ? 'RSVP confirmed for ${event.title}'
-                : 'Removed RSVP for ${event.title}',
+          content: Text('Registered for ${event.title}!'),
+          action: SnackBarAction(
+            label: 'My Events',
+            onPressed: () {
+              if (mounted) {
+                setState(() {
+                  _sectionFilter = _EventSectionFilter.registered;
+                  _selectedCategory = null;
+                });
+              }
+            },
           ),
         ),
       );
+  }
+
+  Future<bool> _confirmAndCancelRegistration(ActivityEvent event) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Cancel registration?'),
+        content: Text(
+          'Your spot for "${event.title}" on ${event.dateLabel} will be released. You can register again anytime if spots remain.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Keep Spot'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Cancel Registration'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      ref.read(eventRegistrationsProvider.notifier).cancel(event.id);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('Registration cancelled for ${event.title}')),
+        );
+      return true;
+    }
+    return false;
+  }
+
+  String _formatRegistrationDate(String? iso) {
+    if (iso == null) return 'Registered';
+    final parsed = DateTime.tryParse(iso);
+    if (parsed == null) return 'Registered';
+    return 'Registered on ${DateFormat('MMM d, y').format(parsed)}';
   }
 
   void _showEventDetailSheet(ActivityEvent event) {
@@ -48,8 +104,12 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
             final textTheme = Theme.of(sheetContext).textTheme;
             final colorScheme = Theme.of(sheetContext).colorScheme;
             final eco = sheetContext.ecoColors;
-            final isGoing = ref.watch(eventRsvpProvider).contains(event.id);
-            final totalAttendees = event.attendeeCount + (isGoing ? 1 : 0);
+            final registrations = ref.watch(eventRegistrationsProvider);
+            final isRegistered = registrations.containsKey(event.id);
+            final registeredAt = registrations[event.id];
+            final totalAttendees = event.attendeeCount + (isRegistered ? 1 : 0);
+            final spotsRemaining =
+                (event.spotsLeft - (isRegistered ? 1 : 0)).clamp(0, 999);
 
             return SafeArea(
               child: SingleChildScrollView(
@@ -83,13 +143,34 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                         ),
                         Chip(
                           label: Text(
-                            event.isCompleted ? 'Completed' : 'Upcoming',
+                            event.isCompleted
+                                ? 'Completed'
+                                : (isRegistered ? 'Registered' : 'Upcoming'),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(event.title, style: textTheme.headlineSmall),
+                    if (isRegistered) ...[
+                      const SizedBox(height: AppSpacing.xxs),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.check_circle_rounded,
+                            size: 16,
+                            color: eco.success,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            _formatRegistrationDate(registeredAt),
+                            style: textTheme.labelMedium?.copyWith(
+                              color: eco.success,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: AppSpacing.sm),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
@@ -120,7 +201,9 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                         color: colorScheme.primary,
                       ),
                       title: Text(
-                        'Hosted by ${event.hostName} • $totalAttendees ${event.isCompleted ? 'attended' : 'going'}',
+                        event.isCompleted
+                            ? 'Hosted by ${event.hostName} • $totalAttendees attended'
+                            : 'Hosted by ${event.hostName} • $totalAttendees going ($spotsRemaining spots left)',
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xs),
@@ -168,22 +251,37 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                       const SizedBox(height: AppSpacing.lg),
                       SizedBox(
                         width: double.infinity,
-                        child: isGoing
+                        child: isRegistered
                             ? OutlinedButton.icon(
-                                onPressed: () {
-                                  _toggleRsvp(event);
-                                  Navigator.of(sheetContext).pop();
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: colorScheme.error,
+                                  side: BorderSide(color: colorScheme.error),
+                                ),
+                                onPressed: () async {
+                                  final cancelled =
+                                      await _confirmAndCancelRegistration(
+                                        event,
+                                      );
+                                  if (cancelled && sheetContext.mounted) {
+                                    Navigator.of(sheetContext).pop();
+                                  }
                                 },
-                                icon: const Icon(Icons.check_rounded),
-                                label: const Text('Cancel RSVP'),
+                                icon: const Icon(Icons.cancel_outlined),
+                                label: const Text('Cancel Registration'),
                               )
                             : FilledButton.icon(
-                                onPressed: () {
-                                  _toggleRsvp(event);
-                                  Navigator.of(sheetContext).pop();
-                                },
-                                icon: const Icon(Icons.event_available_rounded),
-                                label: const Text('RSVP for Event'),
+                                onPressed: spotsRemaining > 0
+                                    ? () {
+                                        _registerForEvent(event);
+                                        Navigator.of(sheetContext).pop();
+                                      }
+                                    : null,
+                                icon: const Icon(Icons.how_to_reg_rounded),
+                                label: Text(
+                                  spotsRemaining > 0
+                                      ? 'Register for Event'
+                                      : 'Event Full',
+                                ),
                               ),
                       ),
                     ],
@@ -206,24 +304,53 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
-    final rsvpIds = ref.watch(eventRsvpProvider);
+    final eco = context.ecoColors;
+    final registrations = ref.watch(eventRegistrationsProvider);
+    final registeredIds = registrations.keys.toSet();
 
     final upcoming = _filterByCategory(EventsSeedData.upcoming);
     final completed = _filterByCategory(EventsSeedData.completed);
+    final registered = _filterByCategory(
+      EventsSeedData.upcoming
+          .where((e) => registeredIds.contains(e.id))
+          .toList(),
+    );
 
     final showUpcoming =
         _sectionFilter == _EventSectionFilter.all ||
         _sectionFilter == _EventSectionFilter.upcoming;
+    final showRegistered = _sectionFilter == _EventSectionFilter.registered;
     final showCompleted =
         _sectionFilter == _EventSectionFilter.all ||
         _sectionFilter == _EventSectionFilter.completed;
 
     final nothingVisible =
-        (!showUpcoming || upcoming.isEmpty) &&
-        (!showCompleted || completed.isEmpty);
+        (showRegistered && registered.isEmpty) ||
+        (!showRegistered &&
+            (!showUpcoming || upcoming.isEmpty) &&
+            (!showCompleted || completed.isEmpty));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Activities & Events')),
+      appBar: AppBar(
+        title: const Text('Activities & Events'),
+        actions: [
+          IconButton(
+            tooltip: 'My registered events',
+            onPressed: () {
+              setState(() {
+                _sectionFilter = _EventSectionFilter.registered;
+                _selectedCategory = null;
+              });
+            },
+            icon: Badge.count(
+              count: registeredIds.length,
+              isLabelVisible: registeredIds.isNotEmpty,
+              child: const Icon(Icons.event_available_rounded),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.xxs),
+        ],
+      ),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final isWide = constraints.maxWidth >= 780;
@@ -245,10 +372,13 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                       width: (effectiveWidth - AppSpacing.md) / 2,
                       child: ActivityEventCard(
                         event: event,
-                        isGoing: rsvpIds.contains(event.id),
+                        isRegistered: registeredIds.contains(event.id),
                         onTap: () => _showEventDetailSheet(event),
-                        onRsvpToggle: event.isUpcoming
-                            ? () => _toggleRsvp(event)
+                        onRegister: event.isUpcoming
+                            ? () => _registerForEvent(event)
+                            : null,
+                        onCancelRegistration: event.isUpcoming
+                            ? () => _confirmAndCancelRegistration(event)
                             : null,
                       ),
                     ),
@@ -260,10 +390,13 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                 for (var i = 0; i < events.length; i++) ...[
                   ActivityEventCard(
                     event: events[i],
-                    isGoing: rsvpIds.contains(events[i].id),
+                    isRegistered: registeredIds.contains(events[i].id),
                     onTap: () => _showEventDetailSheet(events[i]),
-                    onRsvpToggle: events[i].isUpcoming
-                        ? () => _toggleRsvp(events[i])
+                    onRegister: events[i].isUpcoming
+                        ? () => _registerForEvent(events[i])
+                        : null,
+                    onCancelRegistration: events[i].isUpcoming
+                        ? () => _confirmAndCancelRegistration(events[i])
                         : null,
                   ),
                   if (i != events.length - 1)
@@ -286,31 +419,64 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                 ),
                 children: [
                   Text(
-                    'Join workshops, planting drives, and community harvests',
+                    'Register for workshops, planting drives, and community harvests',
                     style: textTheme.bodyMedium,
                   ),
                   const SizedBox(height: AppSpacing.md),
 
-                  // Upcoming / Completed / All segmented switch
-                  SegmentedButton<_EventSectionFilter>(
-                    segments: const [
-                      ButtonSegment(
-                        value: _EventSectionFilter.all,
-                        label: Text('All'),
+                  // Quick registered summary banner when user has registrations
+                  if (registeredIds.isNotEmpty &&
+                      _sectionFilter != _EventSectionFilter.registered) ...[
+                    Card(
+                      color: eco.sageSurface,
+                      child: ListTile(
+                        leading: Icon(
+                          Icons.how_to_reg_rounded,
+                          color: colorScheme.primary,
+                        ),
+                        title: Text(
+                          '${registeredIds.length} registered ${registeredIds.length == 1 ? 'event' : 'events'}',
+                          style: textTheme.titleSmall,
+                        ),
+                        subtitle: const Text('Tap to view or cancel anytime'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => setState(() {
+                          _sectionFilter = _EventSectionFilter.registered;
+                          _selectedCategory = null;
+                        }),
                       ),
-                      ButtonSegment(
-                        value: _EventSectionFilter.upcoming,
-                        label: Text('Upcoming'),
-                      ),
-                      ButtonSegment(
-                        value: _EventSectionFilter.completed,
-                        label: Text('Completed'),
-                      ),
-                    ],
-                    selected: {_sectionFilter},
-                    onSelectionChanged: (selection) {
-                      setState(() => _sectionFilter = selection.first);
-                    },
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                  ],
+
+                  // All / Upcoming / Registered / Completed segmented switch
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    clipBehavior: Clip.none,
+                    child: SegmentedButton<_EventSectionFilter>(
+                      segments: [
+                        const ButtonSegment(
+                          value: _EventSectionFilter.all,
+                          label: Text('All'),
+                        ),
+                        const ButtonSegment(
+                          value: _EventSectionFilter.upcoming,
+                          label: Text('Upcoming'),
+                        ),
+                        ButtonSegment(
+                          value: _EventSectionFilter.registered,
+                          label: Text('Registered (${registeredIds.length})'),
+                        ),
+                        const ButtonSegment(
+                          value: _EventSectionFilter.completed,
+                          label: Text('Completed'),
+                        ),
+                      ],
+                      selected: {_sectionFilter},
+                      onSelectionChanged: (selection) {
+                        setState(() => _sectionFilter = selection.first);
+                      },
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
 
@@ -348,28 +514,54 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                         child: Column(
                           children: [
                             Icon(
-                              Icons.event_busy_outlined,
+                              showRegistered
+                                  ? Icons.event_note_outlined
+                                  : Icons.event_busy_outlined,
                               size: 46,
                               color: colorScheme.onSurfaceVariant,
                             ),
                             const SizedBox(height: AppSpacing.sm),
                             Text(
-                              'No events match this filter',
+                              showRegistered
+                                  ? 'No registered events yet'
+                                  : 'No events match this filter',
                               style: textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: AppSpacing.xxs),
+                            Text(
+                              showRegistered
+                                  ? 'Browse upcoming gardening activities and tap Register to reserve your spot.'
+                                  : 'Try selecting another tab or event category.',
+                              textAlign: TextAlign.center,
+                              style: textTheme.bodyMedium,
                             ),
                             const SizedBox(height: AppSpacing.md),
                             OutlinedButton(
                               onPressed: () => setState(() {
-                                _sectionFilter = _EventSectionFilter.all;
+                                _sectionFilter = showRegistered
+                                    ? _EventSectionFilter.upcoming
+                                    : _EventSectionFilter.all;
                                 _selectedCategory = null;
                               }),
-                              child: const Text('Show all events'),
+                              child: Text(
+                                showRegistered
+                                    ? 'Browse upcoming events'
+                                    : 'Show all events',
+                              ),
                             ),
                           ],
                         ),
                       ),
                     )
-                  else ...[
+                  else if (showRegistered) ...[
+                    _EventSectionHeader(
+                      title: 'My Registered Events',
+                      count: registered.length,
+                      icon: Icons.how_to_reg_rounded,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    buildGrid(registered),
+                  ] else ...[
                     if (showUpcoming && upcoming.isNotEmpty) ...[
                       _EventSectionHeader(
                         title: 'Upcoming Events',

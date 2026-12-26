@@ -5,27 +5,34 @@ import '../../../core/widgets/eco_image.dart';
 import '../../../data/models/activity_event.dart';
 
 /// Visual rounded card displaying a gardening event with cover photograph,
-/// date & time, location, description, status pill, and RSVP/recap footer.
+/// date & time, location, description, status pill, and Register / Cancel
+/// Registration footer.
 class ActivityEventCard extends StatelessWidget {
   const ActivityEventCard({
     required this.event,
-    required this.isGoing,
+    required this.isRegistered,
     required this.onTap,
-    this.onRsvpToggle,
+    this.onRegister,
+    this.onCancelRegistration,
     super.key,
   });
 
   final ActivityEvent event;
-  final bool isGoing;
+  final bool isRegistered;
   final VoidCallback onTap;
-  final VoidCallback? onRsvpToggle;
+  final VoidCallback? onRegister;
+  final VoidCallback? onCancelRegistration;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
     final eco = context.ecoColors;
-    final totalAttendees = event.attendeeCount + (isGoing ? 1 : 0);
+    final totalAttendees = event.attendeeCount + (isRegistered ? 1 : 0);
+    final spotsRemaining = (event.spotsLeft - (isRegistered ? 1 : 0)).clamp(
+      0,
+      999,
+    );
 
     return Card(
       child: InkWell(
@@ -110,7 +117,7 @@ class ActivityEventCard extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: event.isCompleted
                             ? AppColors.primaryDark.withValues(alpha: 0.85)
-                            : eco.success,
+                            : (isRegistered ? AppColors.accent : eco.success),
                         borderRadius: AppSpacing.borderRadiusPill,
                       ),
                       child: Row(
@@ -119,13 +126,17 @@ class ActivityEventCard extends StatelessWidget {
                           Icon(
                             event.isCompleted
                                 ? Icons.task_alt_rounded
-                                : Icons.event_available_rounded,
+                                : (isRegistered
+                                      ? Icons.check_circle_rounded
+                                      : Icons.event_available_rounded),
                             size: 13,
                             color: AppColors.white,
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            event.isCompleted ? 'Completed' : 'Upcoming',
+                            event.isCompleted
+                                ? 'Completed'
+                                : (isRegistered ? 'Registered' : 'Upcoming'),
                             style: textTheme.labelSmall?.copyWith(
                               color: AppColors.white,
                             ),
@@ -251,7 +262,7 @@ class ActivityEventCard extends StatelessWidget {
                               child: Text(
                                 event.isCompleted
                                     ? '$totalAttendees attended'
-                                    : '$totalAttendees going • ${event.spotsLeft} spots left',
+                                    : '$totalAttendees going • $spotsRemaining spots left',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: textTheme.labelSmall?.copyWith(
@@ -261,36 +272,41 @@ class ActivityEventCard extends StatelessWidget {
                             ),
                           ],
                         ),
-                        if (event.isUpcoming && onRsvpToggle != null)
-                          isGoing
-                              ? FilledButton.tonalIcon(
-                                  onPressed: onRsvpToggle,
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: eco.sageSurface,
-                                    foregroundColor: colorScheme.primary,
+                        if (event.isUpcoming)
+                          isRegistered
+                              ? OutlinedButton.icon(
+                                  onPressed: onCancelRegistration,
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: colorScheme.error,
+                                    side: BorderSide(color: colorScheme.error),
                                     minimumSize: const Size(0, 38),
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: AppSpacing.md,
-                                    ),
-                                    shape: const RoundedRectangleBorder(
-                                      borderRadius: AppSpacing.borderRadiusPill,
+                                      horizontal: AppSpacing.sm + 2,
                                     ),
                                   ),
                                   icon: const Icon(
-                                    Icons.check_rounded,
+                                    Icons.cancel_outlined,
                                     size: 16,
                                   ),
-                                  label: const Text('Going'),
+                                  label: const Text('Cancel'),
                                 )
-                              : FilledButton(
-                                  onPressed: onRsvpToggle,
+                              : FilledButton.icon(
+                                  onPressed: spotsRemaining > 0
+                                      ? onRegister
+                                      : null,
                                   style: FilledButton.styleFrom(
                                     minimumSize: const Size(0, 38),
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: AppSpacing.md,
                                     ),
                                   ),
-                                  child: const Text('RSVP'),
+                                  icon: const Icon(
+                                    Icons.how_to_reg_rounded,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    spotsRemaining > 0 ? 'Register' : 'Full',
+                                  ),
                                 )
                         else
                           OutlinedButton(
