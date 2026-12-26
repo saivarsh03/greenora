@@ -94,6 +94,14 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                     const Divider(),
                     ListTile(
+                      leading: const Icon(Icons.checklist_rounded),
+                      title: const Text('My Gardening Tasks'),
+                      subtitle: const Text('Add, edit, and track personal tasks'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.pushNamed(RouteNames.tasks),
+                    ),
+                    const Divider(),
+                    ListTile(
                       leading: const Icon(Icons.event_available_rounded),
                       title: const Text('Activities & Events'),
                       subtitle: Text(

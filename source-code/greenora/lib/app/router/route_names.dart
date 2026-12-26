@@ -12,6 +12,7 @@ final class RouteNames {
   static const String topicDetail = 'topic-detail';
   static const String events = 'events';
   static const String progress = 'progress';
+  static const String tasks = 'tasks';
   static const String profile = 'profile';
 
   // Additional feature routes
@@ -36,6 +37,7 @@ final class RoutePaths {
   static const String topicDetail = '/learn/:topicId';
   static const String events = '/events';
   static const String progress = '/progress';
+  static const String tasks = '/tasks';
   static const String profile = '/profile';
 
   // Additional feature routes

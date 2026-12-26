@@ -12,6 +12,7 @@ import '../../features/home/screens/home_screen.dart';
 import '../../features/learn/screens/learn_screen.dart';
 import '../../features/learn/screens/topic_detail_screen.dart';
 import '../../features/progress/screens/my_progress_screen.dart';
+import '../../features/tasks/screens/task_manager_screen.dart';
 import '../../features/profile/screens/profile_screen.dart';
 import 'route_names.dart';
 
@@ -93,6 +94,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: RoutePaths.tasks,
+        name: RouteNames.tasks,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const TaskManagerScreen(),
       ),
       GoRoute(
         path: RoutePaths.progress,

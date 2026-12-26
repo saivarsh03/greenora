@@ -19,4 +19,5 @@ final class AppConstants {
   static const String keyEventsRsvpIds = 'events_rsvp_ids';
   static const String keyEventsRegistrations = 'events_registrations';
   static const String keyCompletedGardeningTasks = 'completed_gardening_tasks';
+  static const String keyPersonalTasks = 'personal_gardening_tasks';
 }

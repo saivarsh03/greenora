@@ -202,9 +202,20 @@ class MyProgressScreen extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.sectionGap),
 
                   // Completed gardening tasks checklist (interactive & persisted)
-                  Text(
-                    'Gardening Tasks',
-                    style: textTheme.titleLarge,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Gardening Tasks',
+                          style: textTheme.titleLarge,
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => context.pushNamed(RouteNames.tasks),
+                        icon: const Icon(Icons.edit_note_rounded, size: 18),
+                        label: const Text('Manage'),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 2),
                   Text(
