@@ -46,6 +46,8 @@ dependencies:
   latlong2: ^0.10.1
   geolocator: ^14.2.0
   image_picker: ^1.2.4
+  hive_ce: ^2.26.7
+  hive_ce_flutter: ^2.6.4
 
 dev_dependencies:
   flutter_test:

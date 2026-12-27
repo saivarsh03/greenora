@@ -5,10 +5,15 @@ final class AppConstants {
   static const int defaultPageSize = 20;
   static const int searchDebounceMs = 350;
 
+  static const int currentSchemaVersion = 1;
+
   // Storage keys
+  static const String keySchemaVersion = 'greenora_schema_version';
   static const String keyOnboardingComplete = 'onboarding_complete';
   static const String keyThemeMode = 'theme_mode';
   static const String keyAuthToken = 'auth_token';
+  static const String keyFavoriteGardens = 'greenora_favorite_gardens';
+  static const String keyJoinedGardens = 'greenora_joined_gardens';
   static const String keyCommunityLikedIds = 'community_liked_ids';
   static const String keyCommunityBookmarkedIds = 'community_bookmarked_ids';
   static const String keyCommunityUserComments = 'community_user_comments';
@@ -21,4 +26,5 @@ final class AppConstants {
   static const String keyCompletedGardeningTasks = 'completed_gardening_tasks';
   static const String keyPersonalTasks = 'personal_gardening_tasks';
   static const String keyUserProfile = 'greenora_user_profile';
+  static const String keyLegacyPrefsMigrated = 'greenora_prefs_migrated_v1';
 }
