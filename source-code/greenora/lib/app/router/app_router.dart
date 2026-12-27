@@ -11,7 +11,9 @@ import '../../features/explore/screens/garden_map_screen.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/learn/screens/learn_screen.dart';
 import '../../features/learn/screens/topic_detail_screen.dart';
+import '../../features/notifications/screens/notifications_screen.dart';
 import '../../features/progress/screens/my_progress_screen.dart';
+import '../../features/search/screens/unified_search_screen.dart';
 import '../../features/tasks/screens/task_manager_screen.dart';
 import '../../features/profile/screens/profile_screen.dart';
 import 'route_names.dart';
@@ -94,6 +96,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: RoutePaths.search,
+        name: RouteNames.search,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) {
+          final q = state.uri.queryParameters['q'] ?? '';
+          return UnifiedSearchScreen(initialQuery: q);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.notifications,
+        name: RouteNames.notifications,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const NotificationsScreen(),
       ),
       GoRoute(
         path: RoutePaths.tasks,

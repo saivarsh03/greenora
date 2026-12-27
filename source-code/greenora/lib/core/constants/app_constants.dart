@@ -27,4 +27,8 @@ final class AppConstants {
   static const String keyPersonalTasks = 'personal_gardening_tasks';
   static const String keyUserProfile = 'greenora_user_profile';
   static const String keyLegacyPrefsMigrated = 'greenora_prefs_migrated_v1';
+  static const String keyRecentSearches = 'greenora_recent_searches';
+  static const String keyReadNotificationIds = 'greenora_read_notification_ids';
+  static const String keyDismissedNotificationIds =
+      'greenora_dismissed_notification_ids';
 }

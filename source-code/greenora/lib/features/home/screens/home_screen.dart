@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +8,7 @@ import '../../../app/theme/theme.dart';
 import '../../../core/widgets/eco_image.dart';
 import '../../../data/datasources/home_seed_data.dart';
 import '../../../data/models/garden_dashboard_models.dart';
+import '../../notifications/providers/notification_providers.dart';
 import '../widgets/widgets.dart';
 
 /// Greenora Home dashboard — Tab 1 of the primary navigation shell.
@@ -14,14 +16,14 @@ import '../widgets/widgets.dart';
 /// Features welcome greeting, gardening hero image carousel, live search bar,
 /// responsive garden statistics, quick actions, featured gardens, upcoming
 /// events with RSVP toggle, and recent announcements.
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
   final GlobalKey _eventsSectionKey = GlobalKey();
   final GlobalKey _announcementsSectionKey = GlobalKey();
@@ -37,10 +39,6 @@ class _HomeScreenState extends State<HomeScreen> {
     _searchController.dispose();
     super.dispose();
   }
-
-  int get _unreadCount => HomeSeedData.announcements
-      .where((a) => !_readAnnouncementIds.contains(a.id))
-      .length;
 
   void _toggleFavorite(String gardenId) {
     setState(() {
@@ -247,6 +245,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
+    final globalUnread = ref.watch(unreadNotificationCountProvider);
     final query = _searchQuery.trim().toLowerCase();
 
     final filteredGardens = query.isEmpty
@@ -339,11 +338,16 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         actions: [
           IconButton(
-            onPressed: () => _scrollToSection(_announcementsSectionKey),
-            tooltip: 'Announcements',
+            onPressed: () => context.pushNamed(RouteNames.search),
+            tooltip: 'Unified search',
+            icon: const Icon(Icons.search_rounded),
+          ),
+          IconButton(
+            onPressed: () => context.pushNamed(RouteNames.notifications),
+            tooltip: 'Notifications',
             icon: Badge.count(
-              count: _unreadCount,
-              isLabelVisible: _unreadCount > 0,
+              count: globalUnread,
+              isLabelVisible: globalUnread > 0,
               child: const Icon(Icons.notifications_outlined),
             ),
           ),
