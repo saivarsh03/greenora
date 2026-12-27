@@ -62,6 +62,25 @@ void main() {
       expect(find.byType(FlutterMap), findsOneWidget);
     });
 
+    testWidgets('selecting a different marker updates the preview card', (
+      tester,
+    ) async {
+      await tester.pumpWidget(buildMapScreen());
+      await tester.pumpAndSettle();
+
+      // Default selected marker is Fernwood Plant Nursery.
+      expect(find.text('Fernwood Plant Nursery'), findsOneWidget);
+
+      final lavenderMarker = find.bySemanticsLabel(
+        'Pollinator Lavender Meadow marker',
+      );
+      expect(lavenderMarker, findsOneWidget);
+      await tester.tap(lavenderMarker);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pollinator Lavender Meadow'), findsOneWidget);
+    });
+
     testWidgets('category filter chips update visible garden count', (
       tester,
     ) async {
