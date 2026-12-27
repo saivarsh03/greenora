@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/router/route_names.dart';
 import '../../../app/theme/theme.dart';
 import '../../../core/widgets/eco_image.dart';
+import '../../../core/widgets/eco_state_views.dart';
 import '../../../data/datasources/gardens_seed_data.dart';
 import '../../../data/datasources/learning_seed_data.dart';
 import '../../../data/models/community_post.dart';
@@ -66,7 +67,6 @@ class _UnifiedSearchScreenState extends ConsumerState<UnifiedSearchScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
     final eco = context.ecoColors;
     final allPosts = ref.watch(communityFeedProvider);
     final recentSearches = ref.watch(recentSearchesProvider);
@@ -247,39 +247,21 @@ class _UnifiedSearchScreenState extends ConsumerState<UnifiedSearchScreen> {
                 const SizedBox(height: AppSpacing.md),
 
                 if (totalMatches == 0)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.xl),
-                      child: Column(
-                        children: [
-                          Icon(
-                            Icons.search_off_rounded,
-                            size: 46,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          Text(
-                            'No results for "$_query"',
-                            style: textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: AppSpacing.xxs),
-                          Text(
-                            'Try searching for compost, rooftop, lavender, or seedlings.',
-                            textAlign: TextAlign.center,
-                            style: textTheme.bodyMedium,
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          OutlinedButton(
-                            onPressed: () => _applyQuery(''),
-                            child: const Text('Clear search'),
-                          ),
-                        ],
-                      ),
-                    ),
+                  EcoEmptyState(
+                    icon: Icons.search_off_rounded,
+                    title: 'No results for "$_query"',
+                    message:
+                        'Try searching for compost, rooftop, lavender, or seedlings.',
+                    actionLabel: 'Clear search',
+                    onAction: () => _applyQuery(''),
                   )
                 else ...[
                   if (showGardens && gardenResults.isNotEmpty) ...[
-                    Text('Gardens', style: textTheme.titleLarge),
+                    EcoSectionHeader(
+                      title: 'Gardens',
+                      count: gardenResults.length,
+                      icon: Icons.park_outlined,
+                    ),
                     const SizedBox(height: AppSpacing.xs),
                     Card(
                       child: Column(
@@ -320,7 +302,11 @@ class _UnifiedSearchScreenState extends ConsumerState<UnifiedSearchScreen> {
                     const SizedBox(height: AppSpacing.lg),
                   ],
                   if (showTopics && topicResults.isNotEmpty) ...[
-                    Text('Gardening Topics', style: textTheme.titleLarge),
+                    EcoSectionHeader(
+                      title: 'Gardening Topics',
+                      count: topicResults.length,
+                      icon: Icons.menu_book_outlined,
+                    ),
                     const SizedBox(height: AppSpacing.xs),
                     Card(
                       child: Column(
@@ -361,7 +347,11 @@ class _UnifiedSearchScreenState extends ConsumerState<UnifiedSearchScreen> {
                     const SizedBox(height: AppSpacing.lg),
                   ],
                   if (showPosts && postResults.isNotEmpty) ...[
-                    Text('Community Posts', style: textTheme.titleLarge),
+                    EcoSectionHeader(
+                      title: 'Community Posts',
+                      count: postResults.length,
+                      icon: Icons.groups_outlined,
+                    ),
                     const SizedBox(height: AppSpacing.xs),
                     Card(
                       child: Column(

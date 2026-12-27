@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/router/route_names.dart';
 import '../../../app/theme/theme.dart';
 import '../../../core/services/location_service.dart';
+import '../../../core/widgets/eco_feedback.dart';
 import '../../../core/widgets/eco_image.dart';
 import '../../../data/datasources/gardens_seed_data.dart';
 import '../../../data/models/garden.dart';
@@ -113,23 +114,14 @@ class _GardenMapScreenState extends ConsumerState<GardenMapScreen> {
         _currentZoom = 14.5;
       });
       _mapController.move(position, 14.5);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('Centered on your current location')),
-        );
+      EcoFeedback.showSuccess(context, 'Centered on your current location');
       return;
     }
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            result.message ?? 'Location unavailable right now.',
-          ),
-        ),
-      );
+    EcoFeedback.showError(
+      context,
+      result.message ?? 'Location unavailable right now.',
+    );
   }
 
   String _distanceLabelFor(Garden garden) {
@@ -430,8 +422,11 @@ class _GardenMapScreenState extends ConsumerState<GardenMapScreen> {
                   alignment: Alignment.bottomCenter,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 520),
-                    child: Card(
-                      elevation: 3,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      child: Card(
+                        key: ValueKey(selected.id),
+                        elevation: 3,
                       child: Padding(
                         padding: AppSpacing.cardInsets,
                         child: Row(
@@ -519,6 +514,7 @@ class _GardenMapScreenState extends ConsumerState<GardenMapScreen> {
                           ],
                         ),
                       ),
+                    ),
                     ),
                   ),
                 ),

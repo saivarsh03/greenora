@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/theme.dart';
+import '../../../core/widgets/eco_feedback.dart';
+import '../../../core/widgets/eco_state_views.dart';
 import '../../../data/datasources/notifications_seed_data.dart';
 import '../../../data/models/app_notification.dart';
 import '../providers/notification_providers.dart';
@@ -44,19 +46,17 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   void _dismissNotification(AppNotification item) {
     ref.read(dismissedNotificationsProvider.notifier).dismiss(item.id);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('Dismissed "${item.title}"'),
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () {
-              ref.read(dismissedNotificationsProvider.notifier).restore(item.id);
-            },
-          ),
-        ),
-      );
+    EcoFeedback.showInfo(
+      context,
+      'Dismissed "${item.title}"',
+      action: SnackBarAction(
+        label: 'Undo',
+        textColor: Theme.of(context).colorScheme.inversePrimary,
+        onPressed: () {
+          ref.read(dismissedNotificationsProvider.notifier).restore(item.id);
+        },
+      ),
+    );
   }
 
   @override
@@ -98,6 +98,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 ref
                     .read(readNotificationsProvider.notifier)
                     .markAllRead(activeAll.map((n) => n.id));
+                EcoFeedback.showSuccess(context, 'All notifications marked read');
               },
               icon: const Icon(Icons.done_all_rounded, size: 18),
               label: const Text('Mark all read'),
@@ -160,51 +161,30 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               const SizedBox(height: AppSpacing.md),
 
               if (visible.isEmpty)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xl),
-                    child: Column(
-                      children: [
-                        Icon(
-                          Icons.notifications_none_rounded,
-                          size: 48,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          _filter == _NotificationFilter.unread
-                              ? 'You’re all caught up!'
-                              : 'No notifications here',
-                          style: textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: AppSpacing.xxs),
-                        Text(
-                          _filter == _NotificationFilter.unread
-                              ? 'Every announcement, event, and reminder has been read.'
-                              : 'Restore dismissed sample notifications or try another filter.',
-                          textAlign: TextAlign.center,
-                          style: textTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        if (dismissedIds.isNotEmpty)
-                          OutlinedButton(
-                            onPressed: () {
-                              ref
-                                  .read(dismissedNotificationsProvider.notifier)
-                                  .restoreAll();
-                            },
-                            child: const Text('Restore notifications'),
-                          )
-                        else
-                          OutlinedButton(
-                            onPressed: () => setState(
-                              () => _filter = _NotificationFilter.all,
-                            ),
-                            child: const Text('Show all'),
-                          ),
-                      ],
-                    ),
-                  ),
+                EcoEmptyState(
+                  icon: Icons.notifications_none_rounded,
+                  title: _filter == _NotificationFilter.unread
+                      ? 'You’re all caught up!'
+                      : 'No notifications here',
+                  message: _filter == _NotificationFilter.unread
+                      ? 'Every announcement, event, and reminder has been read.'
+                      : 'Restore dismissed sample notifications or try another filter.',
+                  actionLabel: dismissedIds.isNotEmpty
+                      ? 'Restore notifications'
+                      : 'Show all',
+                  onAction: () {
+                    if (dismissedIds.isNotEmpty) {
+                      ref
+                          .read(dismissedNotificationsProvider.notifier)
+                          .restoreAll();
+                      EcoFeedback.showSuccess(
+                        context,
+                        'Sample notifications restored',
+                      );
+                    } else {
+                      setState(() => _filter = _NotificationFilter.all);
+                    }
+                  },
                 )
               else
                 for (var i = 0; i < visible.length; i++) ...[

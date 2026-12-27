@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/theme.dart';
+import '../../../core/widgets/eco_feedback.dart';
+import '../../../core/widgets/eco_state_views.dart';
 import '../../../data/models/personal_task.dart';
 import '../providers/tasks_providers.dart';
 import '../widgets/personal_task_card.dart';
@@ -37,9 +39,7 @@ class _TaskManagerScreenState extends ConsumerState<TaskManagerScreen> {
         category: draft.category,
         dueDate: draft.dueDate,
       );
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('Added "${draft.title}"')));
+      EcoFeedback.showSuccess(context, 'Added "${draft.title}"');
     } else {
       notifier.updateTask(
         id: existing.id,
@@ -49,39 +49,22 @@ class _TaskManagerScreenState extends ConsumerState<TaskManagerScreen> {
         dueDate: draft.dueDate,
         clearDueDate: draft.dueDate == null,
       );
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('Updated "${draft.title}"')));
+      EcoFeedback.showSuccess(context, 'Updated "${draft.title}"');
     }
   }
 
   Future<void> _confirmDelete(PersonalTask task) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete task?'),
-        content: Text('Remove "${task.title}" from your gardening tasks?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(dialogContext).colorScheme.error,
-              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
-            ),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final confirmed = await EcoFeedback.confirm(
+      context,
+      title: 'Delete task?',
+      message: 'Remove "${task.title}" from your gardening tasks?',
+      confirmLabel: 'Delete',
+      isDestructive: true,
+      icon: Icons.delete_outline_rounded,
     );
-    if (confirmed == true && mounted) {
+    if (confirmed && mounted) {
       ref.read(personalTasksProvider.notifier).deleteTask(task.id);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('Deleted "${task.title}"')));
+      EcoFeedback.showInfo(context, 'Deleted "${task.title}"');
     }
   }
 
@@ -188,34 +171,17 @@ class _TaskManagerScreenState extends ConsumerState<TaskManagerScreen> {
               const SizedBox(height: AppSpacing.lg),
 
               if (tasks.isEmpty)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xl),
-                    child: Column(
-                      children: [
-                        Icon(
-                          Icons.yard_outlined,
-                          size: 46,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          'No gardening tasks yet',
-                          style: textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: AppSpacing.xxs),
-                        Text(
-                          'Tap "New Task" to track watering, planting, pruning, or composting.',
-                          textAlign: TextAlign.center,
-                          style: textTheme.bodyMedium,
-                        ),
-                      ],
-                    ),
-                  ),
+                EcoEmptyState(
+                  icon: Icons.yard_outlined,
+                  title: 'No gardening tasks yet',
+                  message:
+                      'Tap "New Task" to track watering, planting, pruning, or composting.',
+                  actionLabel: 'Add your first task',
+                  onAction: () => _openEditor(),
                 )
               else ...[
                 if (showPending) ...[
-                  _TaskSectionHeader(
+                  EcoSectionHeader(
                     title: 'Pending Tasks',
                     count: pending.length,
                     icon: Icons.pending_actions_rounded,
@@ -235,9 +201,16 @@ class _TaskManagerScreenState extends ConsumerState<TaskManagerScreen> {
                     for (var i = 0; i < pending.length; i++) ...[
                       PersonalTaskCard(
                         task: pending[i],
-                        onToggle: () => ref
-                            .read(personalTasksProvider.notifier)
-                            .toggleCompleted(pending[i].id),
+                        onToggle: () {
+                          final task = pending[i];
+                          ref
+                              .read(personalTasksProvider.notifier)
+                              .toggleCompleted(task.id);
+                          EcoFeedback.showSuccess(
+                            context,
+                            'Completed "${task.title}"',
+                          );
+                        },
                         onEdit: () => _openEditor(existing: pending[i]),
                         onDelete: () => _confirmDelete(pending[i]),
                       ),
@@ -247,7 +220,7 @@ class _TaskManagerScreenState extends ConsumerState<TaskManagerScreen> {
                   const SizedBox(height: AppSpacing.sectionGap),
                 ],
                 if (showCompleted) ...[
-                  _TaskSectionHeader(
+                  EcoSectionHeader(
                     title: 'Completed Tasks',
                     count: completed.length,
                     icon: Icons.check_circle_outline_rounded,
@@ -267,9 +240,16 @@ class _TaskManagerScreenState extends ConsumerState<TaskManagerScreen> {
                     for (var i = 0; i < completed.length; i++) ...[
                       PersonalTaskCard(
                         task: completed[i],
-                        onToggle: () => ref
-                            .read(personalTasksProvider.notifier)
-                            .toggleCompleted(completed[i].id),
+                        onToggle: () {
+                          final task = completed[i];
+                          ref
+                              .read(personalTasksProvider.notifier)
+                              .toggleCompleted(task.id);
+                          EcoFeedback.showInfo(
+                            context,
+                            'Moved "${task.title}" back to pending',
+                          );
+                        },
                         onEdit: () => _openEditor(existing: completed[i]),
                         onDelete: () => _confirmDelete(completed[i]),
                       ),
@@ -282,49 +262,6 @@ class _TaskManagerScreenState extends ConsumerState<TaskManagerScreen> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _TaskSectionHeader extends StatelessWidget {
-  const _TaskSectionHeader({
-    required this.title,
-    required this.count,
-    required this.icon,
-  });
-
-  final String title;
-  final int count;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
-    final eco = context.ecoColors;
-
-    return Row(
-      children: [
-        Icon(icon, color: colorScheme.primary, size: 22),
-        const SizedBox(width: AppSpacing.xs),
-        Expanded(child: Text(title, style: textTheme.titleLarge)),
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.xs + 2,
-            vertical: 3,
-          ),
-          decoration: BoxDecoration(
-            color: eco.sageSurface,
-            borderRadius: AppSpacing.borderRadiusPill,
-          ),
-          child: Text(
-            '$count',
-            style: textTheme.labelSmall?.copyWith(
-              color: colorScheme.onSecondaryContainer,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

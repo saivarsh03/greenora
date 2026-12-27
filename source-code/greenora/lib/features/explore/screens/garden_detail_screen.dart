@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router/route_names.dart';
 import '../../../app/theme/theme.dart';
+import '../../../core/widgets/eco_feedback.dart';
 import '../../../core/widgets/eco_image.dart';
+import '../../../core/widgets/eco_state_views.dart';
 import '../../../data/datasources/gardens_seed_data.dart';
 import '../../../data/models/garden.dart';
 import '../providers/explore_providers.dart';
@@ -27,30 +29,18 @@ class GardenDetailScreen extends ConsumerWidget {
     WidgetRef ref,
     Garden garden,
   ) async {
-    final shouldLeave = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Leave garden?'),
-        content: Text(
+    final shouldLeave = await EcoFeedback.confirm(
+      context,
+      title: 'Leave garden?',
+      message:
           'You can rejoin ${garden.name} anytime to keep attending activities.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Leave'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Leave',
+      isDestructive: true,
+      icon: Icons.logout_rounded,
     );
-    if (shouldLeave == true && context.mounted) {
+    if (shouldLeave && context.mounted) {
       ref.read(joinedGardensProvider.notifier).toggle(garden.id);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('Left ${garden.name}')));
+      EcoFeedback.showInfo(context, 'Left ${garden.name}');
     }
   }
 
@@ -146,27 +136,14 @@ class GardenDetailScreen extends ConsumerWidget {
     if (garden == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Garden Details')),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.park_outlined,
-                  size: 56,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text('Garden not found', style: textTheme.headlineSmall),
-                const SizedBox(height: AppSpacing.md),
-                FilledButton(
-                  onPressed: () => context.go(RoutePaths.explore),
-                  child: const Text('Back to Explore'),
-                ),
-              ],
-            ),
-          ),
+        body: EcoErrorState(
+          icon: Icons.park_outlined,
+          title: 'Garden not found',
+          message:
+              'This garden may have been removed or the link is no longer valid.',
+          actionLabel: 'Back to Explore',
+          actionIcon: Icons.explore_rounded,
+          onAction: () => context.go(RoutePaths.explore),
         ),
       );
     }
@@ -210,9 +187,23 @@ class GardenDetailScreen extends ConsumerWidget {
                     tooltip: isFavorite
                         ? 'Remove from favorites'
                         : 'Add to favorites',
-                    onPressed: () => ref
-                        .read(favoriteGardensProvider.notifier)
-                        .toggle(garden.id),
+                    onPressed: () {
+                      final wasFav = isFavorite;
+                      ref
+                          .read(favoriteGardensProvider.notifier)
+                          .toggle(garden.id);
+                      if (wasFav) {
+                        EcoFeedback.showInfo(
+                          context,
+                          'Removed ${garden.name} from favorites',
+                        );
+                      } else {
+                        EcoFeedback.showSuccess(
+                          context,
+                          'Added ${garden.name} to favorites',
+                        );
+                      }
+                    },
                     icon: Icon(
                       isFavorite
                           ? Icons.favorite_rounded
@@ -602,36 +593,45 @@ class GardenDetailScreen extends ConsumerWidget {
               top: BorderSide(color: eco.cardBorder, width: 0.75),
             ),
           ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screenPadding,
-              AppSpacing.sm,
-              AppSpacing.screenPadding,
-              AppSpacing.md,
+          child: Align(
+            alignment: Alignment.center,
+            heightFactor: 1.0,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppSpacing.maxContentWidth,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screenPadding,
+                  AppSpacing.sm,
+                  AppSpacing.screenPadding,
+                  AppSpacing.md,
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: isJoined
+                      ? OutlinedButton.icon(
+                          onPressed: () =>
+                              _confirmLeaveGarden(context, ref, garden),
+                          icon: const Icon(Icons.logout_rounded),
+                          label: const Text('Leave Garden'),
+                        )
+                      : FilledButton.icon(
+                          onPressed: () {
+                            ref
+                                .read(joinedGardensProvider.notifier)
+                                .toggle(garden.id);
+                            EcoFeedback.showSuccess(
+                              context,
+                              'Welcome to ${garden.name}!',
+                            );
+                          },
+                          icon: const Icon(Icons.eco_rounded),
+                          label: const Text('Join Garden'),
+                        ),
+                ),
+              ),
             ),
-            child: isJoined
-                ? OutlinedButton.icon(
-                    onPressed: () =>
-                        _confirmLeaveGarden(context, ref, garden),
-                    icon: const Icon(Icons.logout_rounded),
-                    label: const Text('Leave Garden'),
-                  )
-                : FilledButton.icon(
-                    onPressed: () {
-                      ref
-                          .read(joinedGardensProvider.notifier)
-                          .toggle(garden.id);
-                      ScaffoldMessenger.of(context)
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(
-                          SnackBar(
-                            content: Text('Welcome to ${garden.name}!'),
-                          ),
-                        );
-                    },
-                    icon: const Icon(Icons.eco_rounded),
-                    label: const Text('Join Garden'),
-                  ),
           ),
         ),
       ),

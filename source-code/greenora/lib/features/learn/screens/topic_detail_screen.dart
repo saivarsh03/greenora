@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router/route_names.dart';
 import '../../../app/theme/theme.dart';
+import '../../../core/widgets/eco_feedback.dart';
 import '../../../core/widgets/eco_image.dart';
+import '../../../core/widgets/eco_state_views.dart';
 import '../../../data/datasources/learning_seed_data.dart';
 import '../providers/learn_providers.dart';
 
@@ -27,27 +29,14 @@ class TopicDetailScreen extends ConsumerWidget {
     if (topic == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Topic Details')),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.menu_book_outlined,
-                  size: 56,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text('Guide not found', style: textTheme.headlineSmall),
-                const SizedBox(height: AppSpacing.md),
-                FilledButton(
-                  onPressed: () => context.go(RoutePaths.learn),
-                  child: const Text('Back to Learning Hub'),
-                ),
-              ],
-            ),
-          ),
+        body: EcoErrorState(
+          icon: Icons.menu_book_outlined,
+          title: 'Guide not found',
+          message:
+              'We could not find this learning guide. Return to the Learning Hub to browse all topics.',
+          actionLabel: 'Back to Learning Hub',
+          actionIcon: Icons.menu_book_rounded,
+          onAction: () => context.go(RoutePaths.learn),
         ),
       );
     }
@@ -99,9 +88,20 @@ class TopicDetailScreen extends ConsumerWidget {
                     tooltip: isBookmarked
                         ? 'Remove bookmark'
                         : 'Bookmark guide',
-                    onPressed: () => ref
-                        .read(bookmarkedTopicsProvider.notifier)
-                        .toggle(topic.id),
+                    onPressed: () {
+                      final wasSaved = isBookmarked;
+                      ref
+                          .read(bookmarkedTopicsProvider.notifier)
+                          .toggle(topic.id);
+                      if (wasSaved) {
+                        EcoFeedback.showInfo(context, 'Removed bookmark');
+                      } else {
+                        EcoFeedback.showSuccess(
+                          context,
+                          'Saved "${topic.title}"',
+                        );
+                      }
+                    },
                     icon: Icon(
                       isBookmarked
                           ? Icons.bookmark_rounded
@@ -342,15 +342,10 @@ class TopicDetailScreen extends ConsumerWidget {
                                         totalSteps: totalSteps,
                                       );
                                   if (justCompleted) {
-                                    ScaffoldMessenger.of(context)
-                                      ..hideCurrentSnackBar()
-                                      ..showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            'All steps done! Marked "${topic.title}" complete.',
-                                          ),
-                                        ),
-                                      );
+                                    EcoFeedback.showSuccess(
+                                      context,
+                                      'All steps done! Marked "${topic.title}" complete.',
+                                    );
                                   }
                                 },
                                 child: Padding(
@@ -505,39 +500,55 @@ class TopicDetailScreen extends ConsumerWidget {
               top: BorderSide(color: eco.cardBorder, width: 0.75),
             ),
           ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screenPadding,
-              AppSpacing.sm,
-              AppSpacing.screenPadding,
-              AppSpacing.md,
-            ),
-            child: isCompleted
-                ? OutlinedButton.icon(
-                    onPressed: () {
-                      ref
-                          .read(completedStepsProvider.notifier)
-                          .clearTopic(topic.id);
-                    },
-                    icon: Icon(Icons.check_circle_rounded, color: eco.success),
-                    label: const Text('Completed'),
-                  )
-                : FilledButton.icon(
-                    onPressed: () {
-                      ref
-                          .read(completedStepsProvider.notifier)
-                          .markAll(topic.id, totalSteps);
-                      ScaffoldMessenger.of(context)
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(
-                          SnackBar(
-                            content: Text('Marked "${topic.title}" complete!'),
+          child: Align(
+            alignment: Alignment.center,
+            heightFactor: 1.0,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppSpacing.maxContentWidth,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screenPadding,
+                  AppSpacing.sm,
+                  AppSpacing.screenPadding,
+                  AppSpacing.md,
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: isCompleted
+                      ? OutlinedButton.icon(
+                          onPressed: () {
+                            ref
+                                .read(completedStepsProvider.notifier)
+                                .clearTopic(topic.id);
+                            EcoFeedback.showInfo(
+                              context,
+                              'Reset progress for "${topic.title}"',
+                            );
+                          },
+                          icon: Icon(
+                            Icons.check_circle_rounded,
+                            color: eco.success,
                           ),
-                        );
-                    },
-                    icon: const Icon(Icons.check_rounded),
-                    label: const Text('Mark as Completed'),
-                  ),
+                          label: const Text('Completed'),
+                        )
+                      : FilledButton.icon(
+                          onPressed: () {
+                            ref
+                                .read(completedStepsProvider.notifier)
+                                .markAll(topic.id, totalSteps);
+                            EcoFeedback.showSuccess(
+                              context,
+                              'Marked "${topic.title}" complete!',
+                            );
+                          },
+                          icon: const Icon(Icons.check_rounded),
+                          label: const Text('Mark as Completed'),
+                        ),
+                ),
+              ),
+            ),
           ),
         ),
       ),

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router/route_names.dart';
 import '../../../app/theme/theme.dart';
+import '../../../core/widgets/eco_state_views.dart';
 import '../../../data/datasources/learning_seed_data.dart';
 import '../../../data/models/learning_topic.dart';
 import '../providers/learn_providers.dart';
@@ -157,10 +158,14 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                                       : colorScheme.primary,
                                 ),
                                 Center(
-                                  child: Text(
-                                    '${summary.percentage}%',
-                                    style: textTheme.labelLarge?.copyWith(
-                                      color: colorScheme.primary,
+                                  child: AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 220),
+                                    child: Text(
+                                      '${summary.percentage}%',
+                                      key: ValueKey(summary.percentage),
+                                      style: textTheme.labelLarge?.copyWith(
+                                        color: colorScheme.primary,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -276,35 +281,13 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                   const SizedBox(height: AppSpacing.sm),
 
                   if (visibleTopics.isEmpty)
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.xl),
-                        child: Column(
-                          children: [
-                            Icon(
-                              Icons.search_off_rounded,
-                              size: 46,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(height: AppSpacing.sm),
-                            Text(
-                              'No guides match your filter',
-                              style: textTheme.titleMedium,
-                            ),
-                            const SizedBox(height: AppSpacing.xxs),
-                            Text(
-                              'Try another category, keyword, or turn off the Saved filter.',
-                              textAlign: TextAlign.center,
-                              style: textTheme.bodyMedium,
-                            ),
-                            const SizedBox(height: AppSpacing.md),
-                            OutlinedButton(
-                              onPressed: _resetFilters,
-                              child: const Text('Reset filters'),
-                            ),
-                          ],
-                        ),
-                      ),
+                    EcoEmptyState(
+                      icon: Icons.search_off_rounded,
+                      title: 'No guides match your filter',
+                      message:
+                          'Try another category, keyword, or turn off the Saved filter.',
+                      actionLabel: 'Reset filters',
+                      onAction: _resetFilters,
                     )
                   else if (isWide)
                     Wrap(

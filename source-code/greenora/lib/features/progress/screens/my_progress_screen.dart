@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router/route_names.dart';
 import '../../../app/theme/theme.dart';
+import '../../../core/widgets/eco_feedback.dart';
 import '../../../data/datasources/events_seed_data.dart';
 import '../../../data/datasources/gardens_seed_data.dart';
 import '../../../data/datasources/learning_seed_data.dart';
@@ -237,11 +238,21 @@ class MyProgressScreen extends ConsumerWidget {
                               final done = completedTaskIds.contains(task.id);
                               return CheckboxListTile(
                                 value: done,
-                                onChanged: (_) => ref
-                                    .read(
-                                      completedGardeningTasksProvider.notifier,
-                                    )
-                                    .toggle(task.id),
+                                onChanged: (_) {
+                                  final wasDone = done;
+                                  ref
+                                      .read(
+                                        completedGardeningTasksProvider
+                                            .notifier,
+                                      )
+                                      .toggle(task.id);
+                                  if (!wasDone) {
+                                    EcoFeedback.showSuccess(
+                                      context,
+                                      'Completed "${task.title}" (+${task.co2ImpactKg.toStringAsFixed(1)} kg CO₂)',
+                                    );
+                                  }
+                                },
                                 secondary: Icon(
                                   task.icon,
                                   color: done

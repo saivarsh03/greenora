@@ -6,6 +6,7 @@ import '../../../app/router/route_names.dart';
 import '../../../app/theme/theme.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/services/image_picker_service.dart';
+import '../../../core/widgets/eco_feedback.dart';
 import '../../../core/widgets/eco_image.dart';
 import '../../../data/datasources/events_seed_data.dart';
 import '../../../data/datasources/gardens_seed_data.dart';
@@ -36,11 +37,7 @@ class ProfileScreen extends ConsumerWidget {
       builder: (_) => EditProfileSheet(profile: profile),
     );
     if (saved == true && context.mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('Profile updated successfully')),
-        );
+      EcoFeedback.showSuccess(context, 'Profile updated successfully');
     }
   }
 
@@ -66,23 +63,14 @@ class ProfileScreen extends ConsumerWidget {
               ref
                   .read(userProfileProvider.notifier)
                   .setAvatar(bytes: result.bytes, name: result.name);
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  const SnackBar(content: Text('Profile photo updated')),
-                );
+              EcoFeedback.showSuccess(context, 'Profile photo updated');
             }
           } catch (_) {
             if (context.mounted) {
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'Could not access ${fromCamera ? 'camera' : 'photo library'}.',
-                    ),
-                  ),
-                );
+              EcoFeedback.showError(
+                context,
+                'Could not access ${fromCamera ? 'camera' : 'photo library'}.',
+              );
             }
           }
         }
@@ -121,16 +109,21 @@ class ProfileScreen extends ConsumerWidget {
                       'Remove Photo',
                       style: TextStyle(color: colorScheme.error),
                     ),
-                    onTap: () {
+                    onTap: () async {
                       Navigator.of(sheetContext).pop();
-                      ref.read(userProfileProvider.notifier).removeAvatar();
-                      ScaffoldMessenger.of(context)
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(
-                          const SnackBar(
-                            content: Text('Profile photo removed'),
-                          ),
-                        );
+                      final shouldRemove = await EcoFeedback.confirm(
+                        context,
+                        title: 'Remove profile photo?',
+                        message:
+                            'Your avatar will revert to your initials. You can upload a new photo anytime.',
+                        confirmLabel: 'Remove',
+                        isDestructive: true,
+                        icon: Icons.delete_outline_rounded,
+                      );
+                      if (shouldRemove && context.mounted) {
+                        ref.read(userProfileProvider.notifier).removeAvatar();
+                        EcoFeedback.showInfo(context, 'Profile photo removed');
+                      }
                     },
                   ),
               ],

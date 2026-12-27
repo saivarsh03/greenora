@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/theme.dart';
+import '../../../core/widgets/eco_feedback.dart';
+import '../../../core/widgets/eco_state_views.dart';
 import '../../../data/models/community_post.dart';
 import '../providers/community_providers.dart';
 import '../widgets/widgets.dart';
@@ -37,11 +39,10 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
     );
     if (published == true && mounted) {
       setState(() => _selectedFilter = CommunityFilter.all);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('Shared to the Greenora community!')),
-        );
+      EcoFeedback.showSuccess(
+        context,
+        'Shared to the Greenora community!',
+      );
     }
   }
 
@@ -173,42 +174,19 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
               const SizedBox(height: AppSpacing.md),
 
               if (visiblePosts.isEmpty)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xl),
-                    child: Column(
-                      children: [
-                        Icon(
-                          _selectedFilter == CommunityFilter.saved
-                              ? Icons.bookmark_outline_rounded
-                              : Icons.forum_outlined,
-                          size: 46,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          _selectedFilter == CommunityFilter.saved
-                              ? 'No saved posts yet'
-                              : 'No updates here yet',
-                          style: textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: AppSpacing.xxs),
-                        Text(
-                          _selectedFilter == CommunityFilter.saved
-                              ? 'Bookmark posts, announcements, or stories to revisit them anytime.'
-                              : 'Be the first neighbor to share a gardening update!',
-                          textAlign: TextAlign.center,
-                          style: textTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        OutlinedButton(
-                          onPressed: () =>
-                              setState(() => _selectedFilter = CommunityFilter.all),
-                          child: const Text('Show all posts'),
-                        ),
-                      ],
-                    ),
-                  ),
+                EcoEmptyState(
+                  icon: _selectedFilter == CommunityFilter.saved
+                      ? Icons.bookmark_outline_rounded
+                      : Icons.forum_outlined,
+                  title: _selectedFilter == CommunityFilter.saved
+                      ? 'No saved posts yet'
+                      : 'No updates here yet',
+                  message: _selectedFilter == CommunityFilter.saved
+                      ? 'Bookmark posts, announcements, or stories to revisit them anytime.'
+                      : 'Be the first neighbor to share a gardening update!',
+                  actionLabel: 'Show all posts',
+                  onAction: () =>
+                      setState(() => _selectedFilter = CommunityFilter.all),
                 )
               else
                 for (var i = 0; i < visiblePosts.length; i++) ...[

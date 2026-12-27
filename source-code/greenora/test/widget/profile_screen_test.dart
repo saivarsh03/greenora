@@ -158,6 +158,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Remove Photo'));
       await tester.pumpAndSettle();
+      expect(find.text('Remove profile photo?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+      await tester.pumpAndSettle();
 
       expect(find.text('Profile photo removed'), findsOneWidget);
     });

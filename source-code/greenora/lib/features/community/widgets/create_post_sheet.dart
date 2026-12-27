@@ -5,7 +5,9 @@ import '../../../app/theme/theme.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/services/image_picker_service.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/widgets/eco_feedback.dart';
 import '../../../core/widgets/eco_image.dart';
+import '../../../core/widgets/eco_state_views.dart';
 import '../../../data/models/community_post.dart';
 import '../providers/community_providers.dart';
 
@@ -104,26 +106,16 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
       return;
     }
 
-    final shouldDiscard = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Discard draft?'),
-        content: const Text(
-          'Your title, description, and selected photo will be cleared.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Keep editing'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Discard'),
-          ),
-        ],
-      ),
+    final shouldDiscard = await EcoFeedback.confirm(
+      context,
+      title: 'Discard draft?',
+      message: 'Your title, description, and selected photo will be cleared.',
+      confirmLabel: 'Discard',
+      cancelLabel: 'Keep editing',
+      isDestructive: true,
+      icon: Icons.delete_outline_rounded,
     );
-    if (shouldDiscard == true && mounted) {
+    if (shouldDiscard && mounted) {
       Navigator.of(context).pop(false);
     }
   }
@@ -262,6 +254,13 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                   ),
                 ],
               ),
+              if (_isPickingImage) ...[
+                const SizedBox(height: AppSpacing.xs),
+                const EcoLoadingView(
+                  label: 'Loading selected photo...',
+                  compact: true,
+                ),
+              ],
               if (_imageError != null) ...[
                 const SizedBox(height: AppSpacing.xs),
                 Text(

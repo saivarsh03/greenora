@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/config/app_config.dart';
 import '../../../app/router/route_names.dart';
 import '../../../app/theme/theme.dart';
+import '../../../core/widgets/eco_feedback.dart';
 import '../../../core/widgets/eco_image.dart';
+import '../../../core/widgets/eco_state_views.dart';
 import '../../../data/datasources/home_seed_data.dart';
 import '../../../data/models/garden_dashboard_models.dart';
 import '../../notifications/providers/notification_providers.dart';
@@ -41,11 +43,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _toggleFavorite(String gardenId) {
+    final added = !_favoriteGardenIds.contains(gardenId);
     setState(() {
-      if (!_favoriteGardenIds.add(gardenId)) {
+      if (added) {
+        _favoriteGardenIds.add(gardenId);
+      } else {
         _favoriteGardenIds.remove(gardenId);
       }
     });
+    if (added) {
+      EcoFeedback.showSuccess(context, 'Added garden to favorites');
+    } else {
+      EcoFeedback.showInfo(context, 'Removed garden from favorites');
+    }
   }
 
   void _toggleRsvp(GardenEvent event) {
@@ -57,17 +67,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _rsvpEventIds.remove(event.id);
       }
     });
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            added
-                ? 'RSVP confirmed for ${event.title}'
-                : 'Removed RSVP for ${event.title}',
-          ),
-        ),
+    if (added) {
+      EcoFeedback.showSuccess(
+        context,
+        'RSVP confirmed for ${event.title}',
       );
+    } else {
+      EcoFeedback.showInfo(
+        context,
+        'Removed RSVP for ${event.title}',
+      );
+    }
   }
 
   void _markAnnouncementRead(String id) {
@@ -221,9 +231,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     trailing: const Icon(Icons.add_circle_outline_rounded),
                     onTap: () {
                       Navigator.of(sheetContext).pop();
-                      ScaffoldMessenger.of(context)
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(SnackBar(content: Text(entry.$2)));
+                      EcoFeedback.showSuccess(context, entry.$2);
                     },
                   ),
               ],
@@ -419,38 +427,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   const SizedBox(height: AppSpacing.lg),
 
                   if (noResults)
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.xl),
-                        child: Column(
-                          children: [
-                            Icon(
-                              Icons.search_off_rounded,
-                              size: 44,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(height: AppSpacing.sm),
-                            Text(
-                              'No matches for "$_searchQuery"',
-                              style: textTheme.titleMedium,
-                            ),
-                            const SizedBox(height: AppSpacing.xxs),
-                            Text(
-                              'Try searching for rooftop, compost, or workshop.',
-                              textAlign: TextAlign.center,
-                              style: textTheme.bodyMedium,
-                            ),
-                            const SizedBox(height: AppSpacing.md),
-                            OutlinedButton(
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() => _searchQuery = '');
-                              },
-                              child: const Text('Clear search'),
-                            ),
-                          ],
-                        ),
-                      ),
+                    EcoEmptyState(
+                      icon: Icons.search_off_rounded,
+                      title: 'No matches for "$_searchQuery"',
+                      message:
+                          'Try searching for rooftop, compost, or workshop.',
+                      actionLabel: 'Clear search',
+                      onAction: () {
+                        _searchController.clear();
+                        setState(() => _searchQuery = '');
+                      },
                     )
                   else ...[
                     // Hero Gardening Banner (hidden only during narrow active search)

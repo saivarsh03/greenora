@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/app_scaffold_shell.dart';
+import '../../core/widgets/eco_state_views.dart';
 import '../../features/community/screens/community_screen.dart';
 import '../../features/events/screens/events_screen.dart';
 import '../../features/explore/screens/explore_screen.dart';
@@ -17,6 +18,36 @@ import '../../features/search/screens/unified_search_screen.dart';
 import '../../features/tasks/screens/task_manager_screen.dart';
 import '../../features/profile/screens/profile_screen.dart';
 import 'route_names.dart';
+
+/// Builds a smooth fade-and-rise route transition for pushed screens.
+CustomTransitionPage<void> _buildFadeSlidePage({
+  required GoRouterState state,
+  required Widget child,
+}) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    transitionDuration: const Duration(milliseconds: 240),
+    reverseTransitionDuration: const Duration(milliseconds: 190),
+    child: child,
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.035),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
 
 /// Provides the application's declarative [GoRouter] instance.
 ///
@@ -101,91 +132,98 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.search,
         name: RouteNames.search,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final q = state.uri.queryParameters['q'] ?? '';
-          return UnifiedSearchScreen(initialQuery: q);
+          return _buildFadeSlidePage(
+            state: state,
+            child: UnifiedSearchScreen(initialQuery: q),
+          );
         },
       ),
       GoRoute(
         path: RoutePaths.notifications,
         name: RouteNames.notifications,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const NotificationsScreen(),
+        pageBuilder: (context, state) => _buildFadeSlidePage(
+          state: state,
+          child: const NotificationsScreen(),
+        ),
       ),
       GoRoute(
         path: RoutePaths.tasks,
         name: RouteNames.tasks,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const TaskManagerScreen(),
+        pageBuilder: (context, state) => _buildFadeSlidePage(
+          state: state,
+          child: const TaskManagerScreen(),
+        ),
       ),
       GoRoute(
         path: RoutePaths.progress,
         name: RouteNames.progress,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const MyProgressScreen(),
+        pageBuilder: (context, state) => _buildFadeSlidePage(
+          state: state,
+          child: const MyProgressScreen(),
+        ),
       ),
       GoRoute(
         path: RoutePaths.events,
         name: RouteNames.events,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const EventsScreen(),
+        pageBuilder: (context, state) => _buildFadeSlidePage(
+          state: state,
+          child: const EventsScreen(),
+        ),
       ),
       GoRoute(
         path: RoutePaths.topicDetail,
         name: RouteNames.topicDetail,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final topicId = state.pathParameters['topicId'] ?? '';
-          return TopicDetailScreen(topicId: topicId);
+          return _buildFadeSlidePage(
+            state: state,
+            child: TopicDetailScreen(topicId: topicId),
+          );
         },
       ),
       GoRoute(
         path: RoutePaths.gardenMap,
         name: RouteNames.gardenMap,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final gardenId = state.uri.queryParameters['gardenId'];
-          return GardenMapScreen(initialGardenId: gardenId);
+          return _buildFadeSlidePage(
+            state: state,
+            child: GardenMapScreen(initialGardenId: gardenId),
+          );
         },
       ),
       GoRoute(
         path: RoutePaths.gardenDetail,
         name: RouteNames.gardenDetail,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final gardenId = state.pathParameters['gardenId'] ?? '';
-          return GardenDetailScreen(gardenId: gardenId);
+          return _buildFadeSlidePage(
+            state: state,
+            child: GardenDetailScreen(gardenId: gardenId),
+          );
         },
       ),
     ],
     errorBuilder: (context, state) {
       return Scaffold(
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.eco_outlined, size: 56),
-                const SizedBox(height: 12),
-                Text(
-                  'Page not found',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  state.uri.toString(),
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 20),
-                FilledButton.icon(
-                  onPressed: () => context.go(RoutePaths.home),
-                  icon: const Icon(Icons.home_rounded),
-                  label: const Text('Back to Home'),
-                ),
-              ],
-            ),
-          ),
+        appBar: AppBar(title: const Text('Not Found')),
+        body: EcoErrorState(
+          icon: Icons.eco_outlined,
+          title: 'Page not found',
+          message:
+              'We could not find "${state.uri}". Return home to continue exploring Greenora.',
+          actionLabel: 'Back to Home',
+          actionIcon: Icons.home_rounded,
+          onAction: () => context.go(RoutePaths.home),
         ),
       );
     },

@@ -3,7 +3,9 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/theme.dart';
+import '../../../core/widgets/eco_feedback.dart';
 import '../../../core/widgets/eco_image.dart';
+import '../../../core/widgets/eco_state_views.dart';
 import '../../../data/datasources/events_seed_data.dart';
 import '../../../data/models/activity_event.dart';
 import '../providers/events_providers.dart';
@@ -30,58 +32,42 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
         .read(eventRegistrationsProvider.notifier)
         .register(event.id);
     if (!added) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('Registered for ${event.title}!'),
-          action: SnackBarAction(
-            label: 'My Events',
-            onPressed: () {
-              if (mounted) {
-                setState(() {
-                  _sectionFilter = _EventSectionFilter.registered;
-                  _selectedCategory = null;
-                });
-              }
-            },
-          ),
-        ),
-      );
+    EcoFeedback.showSuccess(
+      context,
+      'Registered for ${event.title}!',
+      action: SnackBarAction(
+        label: 'My Events',
+        textColor: AppColors.cream,
+        onPressed: () {
+          if (mounted) {
+            setState(() {
+              _sectionFilter = _EventSectionFilter.registered;
+              _selectedCategory = null;
+            });
+          }
+        },
+      ),
+    );
   }
 
   Future<bool> _confirmAndCancelRegistration(ActivityEvent event) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Cancel registration?'),
-        content: Text(
+    final confirmed = await EcoFeedback.confirm(
+      context,
+      title: 'Cancel registration?',
+      message:
           'Your spot for "${event.title}" on ${event.dateLabel} will be released. You can register again anytime if spots remain.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Keep Spot'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(dialogContext).colorScheme.error,
-              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
-            ),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Cancel Registration'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Cancel Registration',
+      cancelLabel: 'Keep Spot',
+      isDestructive: true,
+      icon: Icons.event_busy_rounded,
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed && mounted) {
       ref.read(eventRegistrationsProvider.notifier).cancel(event.id);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text('Registration cancelled for ${event.title}')),
-        );
+      EcoFeedback.showInfo(
+        context,
+        'Registration cancelled for ${event.title}',
+      );
       return true;
     }
     return false;
@@ -508,53 +494,28 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                   const SizedBox(height: AppSpacing.lg),
 
                   if (nothingVisible)
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.xl),
-                        child: Column(
-                          children: [
-                            Icon(
-                              showRegistered
-                                  ? Icons.event_note_outlined
-                                  : Icons.event_busy_outlined,
-                              size: 46,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(height: AppSpacing.sm),
-                            Text(
-                              showRegistered
-                                  ? 'No registered events yet'
-                                  : 'No events match this filter',
-                              style: textTheme.titleMedium,
-                            ),
-                            const SizedBox(height: AppSpacing.xxs),
-                            Text(
-                              showRegistered
-                                  ? 'Browse upcoming gardening activities and tap Register to reserve your spot.'
-                                  : 'Try selecting another tab or event category.',
-                              textAlign: TextAlign.center,
-                              style: textTheme.bodyMedium,
-                            ),
-                            const SizedBox(height: AppSpacing.md),
-                            OutlinedButton(
-                              onPressed: () => setState(() {
-                                _sectionFilter = showRegistered
-                                    ? _EventSectionFilter.upcoming
-                                    : _EventSectionFilter.all;
-                                _selectedCategory = null;
-                              }),
-                              child: Text(
-                                showRegistered
-                                    ? 'Browse upcoming events'
-                                    : 'Show all events',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                    EcoEmptyState(
+                      icon: showRegistered
+                          ? Icons.event_note_outlined
+                          : Icons.event_busy_outlined,
+                      title: showRegistered
+                          ? 'No registered events yet'
+                          : 'No events match this filter',
+                      message: showRegistered
+                          ? 'Browse upcoming gardening activities and tap Register to reserve your spot.'
+                          : 'Try selecting another tab or event category.',
+                      actionLabel: showRegistered
+                          ? 'Browse upcoming events'
+                          : 'Show all events',
+                      onAction: () => setState(() {
+                        _sectionFilter = showRegistered
+                            ? _EventSectionFilter.upcoming
+                            : _EventSectionFilter.all;
+                        _selectedCategory = null;
+                      }),
                     )
                   else if (showRegistered) ...[
-                    _EventSectionHeader(
+                    EcoSectionHeader(
                       title: 'My Registered Events',
                       count: registered.length,
                       icon: Icons.how_to_reg_rounded,
@@ -563,7 +524,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                     buildGrid(registered),
                   ] else ...[
                     if (showUpcoming && upcoming.isNotEmpty) ...[
-                      _EventSectionHeader(
+                      EcoSectionHeader(
                         title: 'Upcoming Events',
                         count: upcoming.length,
                         icon: Icons.event_available_rounded,
@@ -573,7 +534,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                       const SizedBox(height: AppSpacing.sectionGap),
                     ],
                     if (showCompleted && completed.isNotEmpty) ...[
-                      _EventSectionHeader(
+                      EcoSectionHeader(
                         title: 'Completed Events',
                         count: completed.length,
                         icon: Icons.task_alt_rounded,
@@ -589,51 +550,6 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
           );
         },
       ),
-    );
-  }
-}
-
-class _EventSectionHeader extends StatelessWidget {
-  const _EventSectionHeader({
-    required this.title,
-    required this.count,
-    required this.icon,
-  });
-
-  final String title;
-  final int count;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
-    final eco = context.ecoColors;
-
-    return Row(
-      children: [
-        Icon(icon, color: colorScheme.primary, size: 22),
-        const SizedBox(width: AppSpacing.xs),
-        Expanded(
-          child: Text(title, style: textTheme.titleLarge),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.xs + 2,
-            vertical: 3,
-          ),
-          decoration: BoxDecoration(
-            color: eco.sageSurface,
-            borderRadius: AppSpacing.borderRadiusPill,
-          ),
-          child: Text(
-            '$count',
-            style: textTheme.labelSmall?.copyWith(
-              color: colorScheme.onSecondaryContainer,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

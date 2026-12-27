@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/theme.dart';
+import '../../../core/widgets/eco_feedback.dart';
 import '../../../core/widgets/eco_image.dart';
 import '../../../data/models/community_post.dart';
 import 'community_avatar.dart';
@@ -356,13 +357,10 @@ class CommunityPostCard extends StatelessWidget {
                               '${post.authorName} on Greenora: ${post.title ?? post.body}',
                         ),
                       );
-                      ScaffoldMessenger.of(context)
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(
-                          const SnackBar(
-                            content: Text('Post copied to share!'),
-                          ),
-                        );
+                      EcoFeedback.showSuccess(
+                        context,
+                        'Post copied to share!',
+                      );
                     },
                     icon: Icon(
                       Icons.share_outlined,

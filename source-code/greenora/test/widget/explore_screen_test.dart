@@ -77,7 +77,10 @@ void main() {
       // Reset to All and filter by Composting.
       await tester.tap(find.widgetWithText(FilterChip, 'All'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilterChip, 'Composting'));
+      final compostingChip = find.widgetWithText(FilterChip, 'Composting');
+      await tester.ensureVisible(compostingChip);
+      await tester.pumpAndSettle();
+      await tester.tap(compostingChip);
       await tester.pumpAndSettle();
       expect(find.text('GreenLoop Compost Exchange'), findsOneWidget);
     });

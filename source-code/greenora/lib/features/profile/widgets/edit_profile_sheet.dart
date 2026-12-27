@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/theme.dart';
 import '../../../core/services/image_picker_service.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/widgets/eco_state_views.dart';
 import '../../../data/models/user_profile.dart';
 import '../providers/profile_providers.dart';
 import 'profile_avatar.dart';
@@ -219,6 +220,13 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
                           ),
                       ],
                     ),
+                    if (_isPicking) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      const EcoLoadingView(
+                        label: 'Loading profile photo...',
+                        compact: true,
+                      ),
+                    ],
                     if (_photoError != null) ...[
                       const SizedBox(height: AppSpacing.xs),
                       Text(

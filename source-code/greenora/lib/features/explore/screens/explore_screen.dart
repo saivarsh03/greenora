@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router/route_names.dart';
 import '../../../app/theme/theme.dart';
+import '../../../core/widgets/eco_feedback.dart';
+import '../../../core/widgets/eco_state_views.dart';
 import '../../../data/datasources/gardens_seed_data.dart';
 import '../../../data/models/garden.dart';
 import '../providers/explore_providers.dart';
@@ -253,11 +255,18 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          '${visibleGardens.length} ${visibleGardens.length == 1 ? 'garden' : 'gardens'}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.titleSmall,
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 180),
+                          child: Align(
+                            key: ValueKey(visibleGardens.length),
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              '${visibleGardens.length} ${visibleGardens.length == 1 ? 'garden' : 'gardens'}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.titleSmall,
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(width: AppSpacing.xs),
@@ -271,35 +280,13 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   const SizedBox(height: AppSpacing.sm),
 
                   if (visibleGardens.isEmpty)
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.xl),
-                        child: Column(
-                          children: [
-                            Icon(
-                              Icons.search_off_rounded,
-                              size: 46,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(height: AppSpacing.sm),
-                            Text(
-                              'No matching gardens found',
-                              style: textTheme.titleMedium,
-                            ),
-                            const SizedBox(height: AppSpacing.xxs),
-                            Text(
-                              'Try adjusting your search, category, or favorites filter.',
-                              textAlign: TextAlign.center,
-                              style: textTheme.bodyMedium,
-                            ),
-                            const SizedBox(height: AppSpacing.md),
-                            OutlinedButton(
-                              onPressed: _resetFilters,
-                              child: const Text('Reset filters'),
-                            ),
-                          ],
-                        ),
-                      ),
+                    EcoEmptyState(
+                      icon: Icons.search_off_rounded,
+                      title: 'No matching gardens found',
+                      message:
+                          'Try adjusting your search, category, or favorites filter.',
+                      actionLabel: 'Reset filters',
+                      onAction: _resetFilters,
                     )
                   else if (isWide)
                     Wrap(
@@ -313,9 +300,23 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                               garden: garden,
                               isFavorite: favoriteIds.contains(garden.id),
                               isJoined: joinedIds.contains(garden.id),
-                              onFavoriteToggle: () => ref
-                                  .read(favoriteGardensProvider.notifier)
-                                  .toggle(garden.id),
+                              onFavoriteToggle: () {
+                                final wasFav = favoriteIds.contains(garden.id);
+                                ref
+                                    .read(favoriteGardensProvider.notifier)
+                                    .toggle(garden.id);
+                                if (wasFav) {
+                                  EcoFeedback.showInfo(
+                                    context,
+                                    'Removed ${garden.name} from favorites',
+                                  );
+                                } else {
+                                  EcoFeedback.showSuccess(
+                                    context,
+                                    'Added ${garden.name} to favorites',
+                                  );
+                                }
+                              },
                               onViewDetails: () => context.pushNamed(
                                 RouteNames.gardenDetail,
                                 pathParameters: {'gardenId': garden.id},
@@ -330,9 +331,24 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         garden: visibleGardens[i],
                         isFavorite: favoriteIds.contains(visibleGardens[i].id),
                         isJoined: joinedIds.contains(visibleGardens[i].id),
-                        onFavoriteToggle: () => ref
-                            .read(favoriteGardensProvider.notifier)
-                            .toggle(visibleGardens[i].id),
+                        onFavoriteToggle: () {
+                          final garden = visibleGardens[i];
+                          final wasFav = favoriteIds.contains(garden.id);
+                          ref
+                              .read(favoriteGardensProvider.notifier)
+                              .toggle(garden.id);
+                          if (wasFav) {
+                            EcoFeedback.showInfo(
+                              context,
+                              'Removed ${garden.name} from favorites',
+                            );
+                          } else {
+                            EcoFeedback.showSuccess(
+                              context,
+                              'Added ${garden.name} to favorites',
+                            );
+                          }
+                        },
                         onViewDetails: () => context.pushNamed(
                           RouteNames.gardenDetail,
                           pathParameters: {'gardenId': visibleGardens[i].id},
